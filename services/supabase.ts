@@ -396,6 +396,24 @@ export async function addExpense(expense: {
   return data;
 }
 
+/** Saves many expenses in one request (used by statement import). */
+export async function addExpenses(expenses: {
+  date: string;
+  amount: number;
+  category: Category;
+  note?: string;
+  added_by_name?: string;
+}[]): Promise<number> {
+  if (expenses.length === 0) return 0;
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data, error } = await supabase
+    .from('budget_expenses')
+    .insert(expenses.map(e => ({ ...e, added_by: user?.id })))
+    .select('id');
+  if (error) throw error;
+  return data?.length ?? 0;
+}
+
 export async function deleteExpense(id: string): Promise<void> {
   const { error } = await supabase.from('budget_expenses').delete().eq('id', id);
   if (error) throw error;

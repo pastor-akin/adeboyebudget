@@ -17,6 +17,7 @@ import {
 } from '../../services/supabase';
 import { Colors, Radius, Shadow, COLOR_OPTIONS, EMOJI_OPTIONS, CategoryColors } from '../../constants/theme';
 import { Avatar, ScreenHeader, MonthSwitcher, groupByDay, displayName, money, ui } from '../../components/ui';
+import { ImportTransactions } from '../../components/ImportTransactions';
 
 export default function ExpensesScreen() {
   const params = useLocalSearchParams<{ add?: string }>();
@@ -26,6 +27,7 @@ export default function ExpensesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [userName, setUserName] = useState('');
 
   const [modalBudgets, setModalBudgets] = useState<BudgetLimit[]>([]);
@@ -323,7 +325,16 @@ export default function ExpensesScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="Spending" subtitle="Everything you've both spent" />
+      <ScreenHeader
+        title="Spending"
+        subtitle="Everything you've both spent"
+        right={
+          <TouchableOpacity style={styles.importBtn} onPress={() => setShowImport(true)} activeOpacity={0.8}>
+            <Ionicons name="cloud-upload-outline" size={17} color={Colors.primary} />
+            <Text style={styles.importBtnText}>Import</Text>
+          </TouchableOpacity>
+        }
+      />
       <MonthSwitcher label={formatMonthLabel(monthKey)} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} style={{ marginBottom: 14 }} />
 
       {loading ? (
@@ -588,6 +599,19 @@ export default function ExpensesScreen() {
       </View>
       ) : null}
 
+      {showImport ? (
+        <ImportTransactions
+          categories={categories}
+          userName={userName}
+          onClose={() => setShowImport(false)}
+          onSaved={(count) => {
+            setShowImport(false);
+            load();
+            showAlert('Imported', `Added ${count} expense${count === 1 ? '' : 's'}.`);
+          }}
+        />
+      ) : null}
+
       {DialogOverlay}
     </SafeAreaView>
   );
@@ -595,6 +619,8 @@ export default function ExpensesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
+  importBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: Colors.primary + '14', borderRadius: Radius.full, paddingHorizontal: 12, paddingVertical: 8 },
+  importBtnText: { color: Colors.primary, fontWeight: '700', fontSize: 14 },
   summary: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: 18, ...Shadow.card },
   summaryLabel: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
   summaryValue: { fontSize: 30, fontWeight: '800', color: Colors.text, letterSpacing: -0.6, marginTop: 2 },
