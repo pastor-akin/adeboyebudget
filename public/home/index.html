@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adeboye Home</title>
+<meta name="theme-color" content="#F5F6FA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Home">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+/* Same look as the budget app (constants/theme.ts). */
+:root{--pri:#0E8C7D;--pri-d:#0A6B60;--pri-l:#E3F4F1;--bg:#F5F6FA;--card:#fff;--hi:#EEF0F5;--ink:#18202F;--ink2:#5F6878;--line:#E5E8EF;--red:#C93439;--amber:#8A5A00;--amber-l:#FFF3DC;--sh:0 4px 14px rgba(27,36,64,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:#E9ECF2}
+body{margin:0 auto;max-width:560px;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #7CC9BF;outline-offset:2px}
+h1{font-size:26px;letter-spacing:-.5px;margin:0}
+h2{font-size:15px;margin:22px 4px 8px;color:var(--ink2)}
+main{padding:calc(18px + env(safe-area-inset-top)) 16px calc(150px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:14px}
+.sub{color:var(--ink2);font-size:14px}
+.btn{background:var(--pri);color:#fff;font-weight:700;border-radius:999px;padding:13px 20px;min-height:46px}
+.btn.soft{background:var(--pri-l);color:var(--pri-d)}
+.btn.plain{background:var(--hi);color:var(--ink)}
+.btn.sm{padding:8px 14px;min-height:42px;font-size:14px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.55}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
+.pad{padding:18px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:66px}
+.row+.row{border-top:1px solid var(--line)}
+.row .open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:2px 0}
+.em{font-size:24px;width:42px;height:42px;border-radius:13px;background:var(--hi);display:grid;place-items:center;flex:none}
+.nm{font-weight:650;display:block;overflow-wrap:anywhere}
+.mt{color:var(--ink2);font-size:13.5px;display:block}
+.mt b{color:var(--amber);font-weight:700}.mt .bad{color:var(--red)}
+.step{display:flex;align-items:center;background:var(--hi);border-radius:999px;flex:none}
+.step button{width:44px;height:44px;font-size:22px;font-weight:600;color:var(--pri-d)}
+.step input{width:64px;min-height:40px;padding:4px;text-align:center;font-weight:700;background:#fff;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{display:none}
+.step output{min-width:26px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+/* the little container that shows how full something is */
+.jug{position:relative;border:2.5px solid #9AA6B8;border-radius:5px 5px 8px 8px;width:30px;height:42px;background:#fff;overflow:hidden;flex:none}
+.jug i{position:absolute;left:0;right:0;bottom:0;background:var(--pri);transition:height .15s}
+.jug.low i{background:#F2A93B}
+.lvl{display:flex;align-items:center;gap:8px;padding:4px 2px;flex:none;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.banner{background:var(--pri-l);border-radius:20px;padding:16px 18px;margin-bottom:6px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.banner b{display:block}.banner .sub{color:var(--pri-d)}
+.empty{text-align:center;padding:34px 22px}
+.empty .big{font-size:46px}.empty p{color:var(--ink2);margin:6px 0 18px}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:var(--card);display:flex;padding:6px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(27,36,64,.08);z-index:5}
+nav button{flex:1;padding:6px 0;font-size:12px;font-weight:700;color:var(--ink2);min-height:52px}
+nav button span{display:block;font-size:21px;line-height:1.25;filter:grayscale(1);opacity:.7}
+nav button[aria-current=page]{color:var(--pri-d)}nav button[aria-current=page] span{filter:none;opacity:1}
+.fab{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(86px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 8px 18px rgba(14,140,125,.28)}
+.foot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:var(--card);padding:12px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(27,36,64,.08);z-index:5;display:flex;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:9px 13px;min-height:44px;font-size:14.5px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--pri-l);border-color:var(--pri);color:var(--pri-d)}
+.chip.done{color:var(--pri-d);background:var(--pri-l);border-color:transparent}
+label,.lab{display:block;font-size:13.5px;font-weight:700;color:var(--ink2);margin:16px 0 6px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:48px;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two>*{min-width:0}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;border-radius:28px 28px 0 0;background:var(--card);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(24,32,47,.45)}
+.sheet{padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.pour{display:flex;gap:20px;align-items:center;margin-top:8px}
+.big-jug{width:104px;height:178px;border-width:4px;border-radius:12px 12px 20px 20px;cursor:ns-resize;touch-action:none}
+.big-jug::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 24.5%,#9AA6B866 24.5% 25.3%,#0000 25.3% 49.5%,#9AA6B866 49.5% 50.3%,#0000 50.3% 74.5%,#9AA6B866 74.5% 75.3%,#0000 75.3%);pointer-events:none}
+.pour .chips{flex:1;flex-direction:column;gap:6px}.pour .chip{text-align:left;min-height:42px;padding:6px 14px}
+.says{font-weight:750;font-size:18px;margin-top:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+details summary{cursor:pointer;font-weight:700;color:var(--pri-d);padding:14px 0 4px}
+.acts{display:flex;gap:10px;margin-top:20px}.acts .btn{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:999px;padding:10px 12px 10px 18px;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:10px;z-index:9;max-width:calc(100% - 32px);width:max-content}
+.toast button{color:#8FE0D4;font-weight:800;padding:6px 8px}
+.err{color:var(--red);font-weight:600;font-size:14px}
+.bar{height:8px;background:var(--hi);border-radius:9px;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--pri)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="main"><p class="sub">Loading…</p></main>
+<div id="chrome"></div>
+<dialog id="dlg" aria-label="Item"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="supabase.js"></script>
+<script>
+// The publishable key is meant to be public; database rules decide who sees what.
+const sb = supabase.createClient('https://djncsbgmqmmjhblwvhto.supabase.co', 'sb_publishable_jwfZRZH5dpK0OnG6ilFnhA_G0Nt-Zeo', { auth: { detectSessionInUrl: false } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const PLACES = { fridge: { title: 'Fridge', emoji: '🥛' }, freezer: { title: 'Freezer', emoji: '❄️' } };
+const CATS = ['Drinks', 'Dairy & eggs', 'Meat & fish', 'Fruit & veg', 'Leftovers & meals', 'Sauces & spreads', 'Bread & baking', 'Frozen treats', 'Other'];
+
+// Common things, so the first audit is mostly tapping. "L" = say how much is left, "C" = count.
+const COMMON = {
+  fridge: {
+    'Drinks': 'Milk|🥛|L|carton,Orange juice|🍊|L|carton,Apple juice|🧃|L|bottle,Soda|🥤|C|can,Bottled water|💧|C|bottle,Iced tea|🍹|L|bottle,Almond milk|🥛|L|carton',
+    'Dairy & eggs': 'Eggs|🥚|C|egg,Butter|🧈|C|stick,Margarine|🧈|L|tub,Shredded cheese|🧀|L|bag,Sliced cheese|🧀|C|slice,Yogurt|🥣|C|cup,Cream cheese|🧀|L|tub,Sour cream|🥣|L|tub,Coffee creamer|☕|L|bottle,Heavy cream|🥛|L|carton',
+    'Meat & fish': 'Chicken|🍗|C|pack,Ground beef|🥩|C|pack,Deli meat|🥪|L|pack,Bacon|🥓|C|pack,Sausage|🌭|C|pack,Hot dogs|🌭|C|pack,Fish|🐟|C|pack',
+    'Fruit & veg': 'Apples|🍎|C|apple,Oranges|🍊|C|orange,Grapes|🍇|L|bag,Strawberries|🍓|L|box,Blueberries|🫐|L|box,Lemons|🍋|C|lemon,Lettuce|🥬|L|bag,Spinach|🥬|L|bag,Tomatoes|🍅|C|tomato,Bell peppers|🫑|C|pepper,Hot peppers|🌶️|L|bag,Carrots|🥕|L|bag,Cucumber|🥒|C|cucumber,Broccoli|🥦|C|head,Onions|🧅|C|onion',
+    'Leftovers & meals': 'Rice|🍚|L|container,Stew|🍲|L|container,Soup|🥣|L|container,Pasta|🍝|L|container,Leftovers|🥡|L|container,Pizza|🍕|C|slice',
+    'Sauces & spreads': 'Ketchup|🍅|L|bottle,Mayonnaise|🥪|L|jar,Mustard|🌭|L|bottle,Jam|🍓|L|jar,Salad dressing|🥗|L|bottle,Hot sauce|🌶️|L|bottle,Soy sauce|🍶|L|bottle,Salsa|🫙|L|jar,Pickles|🥒|L|jar,Maple syrup|🍁|L|bottle',
+    'Bread & baking': 'Bread|🍞|L|loaf,Tortillas|🫓|C|tortilla,Bagels|🥯|C|bagel'
+  },
+  freezer: {
+    'Meat & fish': 'Chicken breast|🍗|C|pack,Chicken thighs|🍗|C|pack,Whole chicken|🐔|C|chicken,Chicken wings|🍗|C|pack,Ground beef|🥩|C|pack,Beef|🥩|C|pack,Goat meat|🍖|C|pack,Turkey|🦃|C|pack,Fish|🐟|C|pack,Shrimp|🦐|L|bag,Sausage|🌭|C|pack',
+    'Fruit & veg': 'Mixed vegetables|🥕|L|bag,Peas|🫛|L|bag,Corn|🌽|L|bag,Broccoli|🥦|L|bag,Spinach|🥬|L|bag,Frozen berries|🫐|L|bag,Plantain|🍌|L|bag,Blended pepper|🌶️|C|container',
+    'Leftovers & meals': 'Pizza|🍕|C|pizza,Chicken nuggets|🍗|L|bag,French fries|🍟|L|bag,Waffles|🧇|C|waffle,Stew|🍲|C|container,Soup|🥣|C|container,Rice|🍚|C|container,Frozen dinner|🍱|C|meal,Meat pies|🥟|C|pie',
+    'Bread & baking': 'Bread|🍞|C|loaf,Dough|🥐|C|pack,Buns|🍔|C|pack',
+    'Frozen treats': 'Ice cream|🍨|L|tub,Popsicles|🍡|C|popsicle,Ice|🧊|L|bag'
+  }
+};
+const LIB = {};
+for (const p in COMMON) LIB[p] = Object.entries(COMMON[p]).flatMap(([category, s]) => s.split(',').map(x => {
+  const [name, emoji, t, unit] = x.split('|');
+  return { name, emoji, category, unit, track: t === 'L' ? 'level' : 'count' };
+}));
+
+const S = { user: null, items: [], audits: [], view: 'fridge', audit: null, find: '' };
+
+/* ---------- amounts ---------- */
+const num = n => +(+n).toFixed(2);
+const total = i => i.track === 'level' ? (+i.qty > 0 ? +i.qty - 1 + (i.level ?? 100) / 100 : 0) : +i.qty;
+const isOut = i => total(i) <= 0;
+const isLow = i => i.low_at != null && total(i) <= +i.low_at;
+const plural = (n, u) => !u ? `${num(n)}` : n == 1 ? `1 ${u}` : `${num(n)} ` + (/(s|x|ch|sh)$/.test(u) ? u + 'es' : /[^aeiou]y$/.test(u) ? u.slice(0, -1) + 'ies' : u === 'loaf' ? 'loaves' : u === 'tomato' ? 'tomatoes' : u + 's');
+function levelWord(v) {
+  if (v >= 95) return 'Full';
+  if (v >= 83) return 'Almost full';
+  if (v >= 65) return 'About ¾ left';
+  if (v >= 57) return 'Over half left';
+  if (v >= 43) return 'About half left';
+  if (v >= 33) return 'Under half left';
+  if (v >= 18) return 'About ¼ left';
+  return v > 0 ? 'Almost empty' : 'Empty';
+}
+function amountText(i) {
+  if (isOut(i)) return 'None left';
+  if (i.track === 'count') return plural(i.qty, i.unit) + (i.unit ? '' : ' left');
+  const spare = +i.qty - 1;
+  return levelWord(i.level ?? 100) + (spare > 0 ? ` + ${num(spare)} unopened` : '');
+}
+function days(d) { const [y, m, x] = d.split('-').map(Number), n = new Date(); return Math.round((Date.UTC(y, m - 1, x) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); }
+function bestBy(i) {
+  if (!i.best_by || isOut(i)) return '';
+  const n = days(i.best_by);
+  if (n < 0) return `<b class="bad">Past its date by ${-n} day${n === -1 ? '' : 's'}</b>`;
+  if (n === 0) return '<b>Best by today</b>';
+  if (n <= 3) return `<b>Best by ${n === 1 ? 'tomorrow' : `in ${n} days`}</b>`.replace('by in', 'within');
+  const [y, m, x] = i.best_by.split('-').map(Number);
+  return 'Best by ' + new Date(y, m - 1, x).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+const soon = i => i.best_by && !isOut(i) && days(i.best_by) <= 3;
+const byName = (a, b) => a.name.localeCompare(b.name);
+const openAudit = p => S.audits.find(a => a.place === p && !a.finished_at);
+const lastAudit = p => S.audits.filter(a => a.place === p && a.finished_at).sort((a, b) => a.finished_at < b.finished_at ? 1 : -1)[0];
+function ago(t) { const d = new Date(t), n = new Date(); const k = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return k <= 0 ? 'today' : k === 1 ? 'yesterday' : k + ' days ago'; }
+
+/* ---------- data ---------- */
+let toastT;
+function toast(msg, undo) {
+  $('#toast').innerHTML = `<div class="toast"><span>${esc(msg)}</span>${undo ? '<button>Undo</button>' : ''}</div>`;
+  if (undo) $('#toast button').onclick = () => { $('#toast').innerHTML = ''; undo(); };
+  clearTimeout(toastT); toastT = setTimeout(() => $('#toast').innerHTML = '', undo ? 6000 : 3500);
+}
+const failed = e => { console.error(e); toast(navigator.onLine === false ? "You're offline. That didn't save." : "That didn't save. Please try again."); };
+
+async function load() {
+  const [a, b] = await Promise.all([
+    sb.from('home_items').select('*').order('name'),
+    sb.from('home_audits').select('*').order('started_at', { ascending: false }).limit(50)
+  ]);
+  if (a.error || b.error) throw a.error || b.error;
+  S.items = a.data; S.audits = b.data;
+}
+// Saves run one after another so quick taps land in order.
+let chain = Promise.resolve();
+const queue = fn => (chain = chain.catch(() => {}).then(fn));
+let pending = 0;
+async function patch(item, changes, undoMsg) {
+  const before = {}; for (const k in changes) before[k] = item[k];
+  Object.assign(item, changes); render();
+  pending++;
+  try {
+    await queue(async () => {
+      const { data, error } = await sb.from('home_items').update(changes).eq('id', item.id).select('id');
+      if (error) throw error;
+      if (!data.length) throw new Error('missing');
+    });
+    if (undoMsg) toast(undoMsg, () => patch(item, before));
+    return true;
+  } catch (e) { failed(e); await load().catch(() => {}); render(); return false; }
+  finally { pending--; }
+}
+async function add(row) {
+  try {
+    const { data, error } = await sb.from('home_items').insert(row).select().single();
+    if (error) throw error;
+    S.items.push(data); render(); return true;
+  } catch (e) { failed(e); return false; }
+}
+const mark = p => { const a = S.audit && S.audit.place === p ? S.audit : null; return a ? { last_audit_id: a.id } : {}; };
+
+function finished(i) {
+  if (i.track === 'level' && +i.qty > 1) return patch(i, { qty: num(+i.qty - 1), level: 100, ...mark(i.place) }, `Opened the next ${i.unit || 'one'} of ${i.name}`);
+  return patch(i, { qty: 0, level: null, ...mark(i.place) }, `${i.name}: none left`);
+}
+
+/* ---------- screens ---------- */
+function gauge(i) {
+  const v = isOut(i) ? 0 : i.level ?? 100;
+  return `<button class="lvl" data-act="edit" data-id="${i.id}" aria-label="${esc(i.name)}: ${esc(amountText(i))}. Change"><span>${v}%</span><span class="jug ${v <= 25 ? 'low' : ''}"><i style="height:${v}%"></i></span></button>`;
+}
+function stepper(i) {
+  return `<span class="step"><button data-act="less" data-id="${i.id}" aria-label="One less ${esc(i.name)}">−</button><output>${num(i.qty)}</output><button data-act="more" data-id="${i.id}" aria-label="One more ${esc(i.name)}">+</button></span>`;
+}
+function itemRow(i) {
+  const meta = [i.track === 'level' || isOut(i) || i.unit ? esc(amountText(i)) : '', bestBy(i), esc(i.note)].filter(Boolean).join(' · ');
+  return `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${meta}</span></span></button>${i.track === 'level' ? gauge(i) : stepper(i)}</div>`;
+}
+const group = (title, list, fn = itemRow) => list.length ? `<h2>${esc(title)}</h2><div class="card">${list.map(fn).join('')}</div>` : '';
+
+function placeScreen(p) {
+  const P = PLACES[p], items = S.items.filter(i => i.place === p).sort(byName), open = openAudit(p), last = lastAudit(p);
+  const here = items.filter(i => !isOut(i)), out = items.filter(isOut), use = here.filter(soon).sort((a, b) => a.best_by < b.best_by ? -1 : 1);
+  let h = `<div class="top"><div><h1>${P.title}</h1><span class="sub">${here.length} item${here.length === 1 ? '' : 's'}${last ? ` · audited ${ago(last.finished_at)}` : ''}</span></div>${items.length && !open ? '<button class="btn soft sm" data-act="audit">Full audit</button>' : ''}</div>`;
+  if (open) h += `<div class="banner"><div><b>Audit in progress</b><span class="sub">${items.filter(i => i.last_audit_id === open.id).length} checked so far</span></div><button class="btn sm" data-act="audit">Continue</button></div>`;
+  if (!items.length && !open) return h + `<div class="card empty"><div class="big">${P.emoji}</div><b>Nothing recorded yet</b><p>Open the ${p} and go through it once. Common foods are ready to tap, and anything else you can type in.</p><button class="btn" data-act="audit">Start the full audit</button></div>`;
+  h += group('Use these soon', use);
+  for (const c of CATS) h += group(c, here.filter(i => i.category === c && !use.includes(i)));
+  h += group('Other', here.filter(i => !CATS.includes(i.category) && !use.includes(i)));
+  h += group('None left', out);
+  return h;
+}
+
+function buyScreen() {
+  const list = S.items.filter(isLow).sort(byName);
+  let h = `<div class="top"><div><h1>To buy</h1><span class="sub">Anything finished or running low</span></div>${list.length ? '<button class="btn soft sm" data-act="share">Share list</button>' : ''}</div>`;
+  if (!list.length) return h + `<div class="card empty"><div class="big">🛒</div><b>Nothing to buy</b><p style="margin-bottom:0">When something runs low or finishes, it shows up here.</p></div>`;
+  return h + '<div class="card">' + list.map(i => `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${esc(amountText(i))} · ${PLACES[i.place].title}</span></span></button><button class="btn soft sm" data-act="bought" data-id="${i.id}">Bought</button></div>`).join('') + '</div>';
+}
+
+function auditScreen() {
+  const a = S.audit, p = a.place, items = S.items.filter(i => i.place === p).sort(byName);
+  const todo = items.filter(i => i.last_audit_id !== a.id && !isOut(i)), done = items.filter(i => i.last_audit_id === a.id);
+  const all = todo.length + done.length, q = S.find.trim().toLowerCase();
+  let h = `<div class="top"><div><h1>${PLACES[p].title} audit</h1><span class="sub">${done.length} checked${todo.length ? ` · ${todo.length} to go` : ''}</span></div><button class="btn plain sm" data-act="pause">Close</button></div>`;
+  if (todo.length) h += `<div class="bar"><i style="width:${all ? done.length / all * 100 : 0}%"></i></div>`;
+  h += group('Still there?', todo, i => `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${esc(amountText(i))}. Tap to change</span></span></button><button class="btn soft sm" data-act="same" data-id="${i.id}">Same</button><button class="btn plain sm" data-act="gone" data-id="${i.id}">Gone</button></div>`);
+  h += `<h2>${items.length ? 'Anything else in there?' : 'What do you see?'}</h2><input id="find" type="search" placeholder="Type a food, or tap one below" aria-label="Find or add a food" value="${esc(S.find)}" autocomplete="off" enterkeyhint="done">`;
+  const have = n => items.find(i => i.name.toLowerCase() === n.toLowerCase());
+  const chip = l => { const x = have(l.name), ok = x && x.last_audit_id === a.id; return `<button class="chip ${ok ? 'done' : ''}" data-act="lib" data-name="${esc(l.name)}">${l.emoji} ${esc(l.name)}${ok ? ' ✓' : ''}</button>`; };
+  if (q) {
+    const hits = LIB[p].filter(l => l.name.toLowerCase().includes(q));
+    h += `<div class="chips" style="margin-top:12px">${hits.map(chip).join('')}${LIB[p].some(l => l.name.toLowerCase() === q) ? '' : `<button class="chip" data-act="custom">+ Add “${esc(S.find.trim())}”</button>`}</div>`;
+  } else for (const c in COMMON[p]) h += `<h2>${esc(c)}</h2><div class="chips">${LIB[p].filter(l => l.category === c).map(chip).join('')}</div>`;
+  h += group(`Checked (${done.length})`, done);
+  return h;
+}
+
+function render() {
+  if (!S.user) return;
+  const f = document.activeElement, find = f && f.id === 'find' ? f.selectionStart : null, y = scrollY;
+  if (S.audit) {
+    $('#main').innerHTML = auditScreen();
+    $('#chrome').innerHTML = '<div class="foot"><button class="btn wide" data-act="finish">Finish audit</button></div>';
+  } else {
+    const n = S.items.filter(isLow).length;
+    $('#main').innerHTML = S.view === 'buy' ? buyScreen() : placeScreen(S.view);
+    if (S.view !== 'buy') $('#main').insertAdjacentHTML('beforeend', '<p style="text-align:center;margin-top:28px"><button class="sub" data-act="out" style="padding:12px">Sign out</button></p>');
+    $('#chrome').innerHTML = (S.view === 'buy' ? '' : '<button class="btn fab" data-act="new">+ Add item</button>') +
+      `<nav aria-label="Main">${[['fridge', '🥛', 'Fridge'], ['freezer', '❄️', 'Freezer'], ['buy', '🛒', n ? `To buy (${n})` : 'To buy']].map(([v, e, t]) => `<button data-act="tab" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</nav>`;
+  }
+  if (find != null && $('#find')) { $('#find').focus({ preventScroll: true }); $('#find').setSelectionRange(find, find); }
+  scrollTo(0, y);
+}
+
+/* ---------- item sheet ---------- */
+const dlg = $('#dlg');
+const LEVELS = [[100, 'Full'], [75, 'About ¾'], [50, 'About half'], [25, 'About ¼'], [10, 'Almost empty']];
+const defaultLow = d => d.category === 'Leftovers & meals' ? null : d.track === 'level' ? 0.25 : 0;
+function sheet(src, item) {
+  const d = { place: S.audit ? S.audit.place : S.view === 'buy' ? 'fridge' : S.view, name: '', category: 'Other', emoji: '📦', track: 'count', unit: '', qty: 1, level: 100, best_by: null, note: '', ...src };
+  if (!('low_at' in d)) d.low_at = defaultLow(d);
+  if (d.level == null) d.level = 100;
+  if (item && isOut(item)) d.qty = 1;
+  let lowTouched = !!item, busy = false;
+  const known = !!d.name && (item || src.lib);
+  const lowOpts = () => (d.track === 'level' ? [[0, 'It is finished'], [0.1, 'Almost empty'], [0.25, 'About ¼ is left'], [0.5, 'About half is left'], [1, 'Down to one full']] : [[0, 'It is finished'], [1, '1 left'], [2, '2 left'], [3, '3 left'], [6, '6 left'], [12, '12 left']]);
+  const lowHtml = () => { const o = lowOpts(); if (d.low_at != null && !o.some(([v]) => v == d.low_at)) o.push([+d.low_at, num(d.low_at) + ' left']); return o.map(([v, t]) => `<option value="${v}" ${d.low_at != null && +d.low_at === v ? 'selected' : ''}>${t}</option>`).join('') + `<option value="" ${d.low_at == null ? 'selected' : ''}>Never</option>`; };
+  dlg.innerHTML = `<form class="sheet" novalidate>
+    <div class="top" style="margin:0"><h1 style="font-size:22px;overflow-wrap:anywhere">${known ? `${esc(d.emoji)} ${esc(d.name)}` : 'Add an item'}</h1><button type="button" class="btn plain sm" data-x="close">Cancel</button></div>
+    ${known ? '' : `<label for="f-name">What is it?</label><input id="f-name" maxlength="80" value="${esc(d.name)}" autocomplete="off">`}
+    <div class="chips" style="margin-top:14px" role="group" aria-label="How to track it"><button type="button" class="chip" data-track="count">Count them</button><button type="button" class="chip" data-track="level">How much is left</button></div>
+    <div id="amt"></div>
+    <details ${known ? '' : 'open'}><summary>More details</summary>
+      ${known ? `<label for="f-name">Name</label><input id="f-name" maxlength="80" value="${esc(d.name)}" autocomplete="off">` : ''}
+      <div class="two"><div><label for="f-place">Where</label><select id="f-place">${Object.entries(PLACES).map(([k, v]) => `<option value="${k}" ${d.place === k ? 'selected' : ''}>${v.title}</option>`).join('')}</select></div>
+      <div><label for="f-cat">Group</label><select id="f-cat">${CATS.map(c => `<option ${c === d.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+      <div><label for="f-unit">Counted in</label><input id="f-unit" maxlength="20" placeholder="pack, carton…" value="${esc(d.unit)}" autocapitalize="none"></div>
+      <div><label for="f-emoji">Picture (emoji)</label><input id="f-emoji" maxlength="8" value="${esc(d.emoji)}"></div></div>
+      <label for="f-best">Best by date</label><input id="f-best" type="date" value="${esc(d.best_by || '')}">
+      <label for="f-low">Put on “To buy” when</label><select id="f-low"></select>
+      <label for="f-note">Note</label><input id="f-note" maxlength="140" placeholder="Top shelf, for Sunday…" value="${esc(d.note)}">
+      ${item ? '<button type="button" data-x="del" class="err" style="padding:16px 0 4px">Delete this item</button>' : ''}
+    </details>
+    <p class="err" id="f-err" role="alert" hidden></p>
+    <div class="acts">${item && !isOut(item) ? `<button type="button" class="btn plain" data-x="fin">${d.track === 'level' && d.qty > 1 ? 'Finished this one' : 'All gone'}</button>` : ''}<button class="btn" id="f-save">${item ? 'Save' : 'Add'}</button></div></form>`;
+  const q = s => dlg.querySelector(s);
+  function step(label, val, min) { return `<div class="between"><b>${label}</b><span class="step"><button type="button" data-n="-1" aria-label="Fewer" ${val <= min ? 'disabled style="opacity:.35"' : ''}>−</button><output>${num(val)}</output><button type="button" data-n="1" aria-label="More">+</button></span></div>`; }
+  function drawAmt() {
+    dlg.querySelectorAll('[data-track]').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === d.track));
+    q('#f-low').innerHTML = lowHtml();
+    if (d.track === 'count') { q('#amt').innerHTML = step('How many?', d.qty, 1).replace(/<output>.*<\/output>/, `<input id="f-qty" type="number" inputmode="decimal" min="1" max="9999" step="any" aria-label="How many" value="${num(d.qty)}">`);
+      q('#f-qty').onfocus = e => e.target.select(); q('#f-qty').oninput = e => { d.qty = Math.min(9999, num(e.target.value || 0)); }; return; }
+    q('#amt').innerHTML = `<div class="says"></div><div class="pour"><div class="jug big-jug" role="slider" tabindex="0" aria-label="How much is left" aria-valuemin="5" aria-valuemax="100"><i></i></div><div class="chips">${LEVELS.map(([v, t]) => `<button type="button" class="chip" data-lv="${v}">${t}</button>`).join('')}</div></div><p class="sub" style="margin:8px 0 0">Drag the level, or tap the closest one.</p>${step('Unopened spares', d.qty - 1, 0)}`;
+    const jug = q('.big-jug');
+    const at = e => { const r = jug.getBoundingClientRect(); setLv(Math.round((r.bottom - e.clientY) / r.height * 20) * 5); };
+    jug.onpointerdown = e => { jug.setPointerCapture(e.pointerId); at(e); };
+    jug.onpointermove = e => { if (e.buttons) at(e); };
+    jug.onkeydown = e => { const k = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[e.key]; if (k) { e.preventDefault(); setLv(d.level + k); } };
+    setLv(d.level);
+  }
+  function setLv(v) {
+    d.level = Math.max(5, Math.min(100, v));
+    q('.big-jug i').style.height = d.level + '%'; q('.big-jug').classList.toggle('low', d.level <= 25);
+    q('.big-jug').setAttribute('aria-valuenow', d.level); q('.big-jug').setAttribute('aria-valuetext', levelWord(d.level));
+    q('.says').textContent = `${levelWord(d.level)} (${d.level}%)`;
+    dlg.querySelectorAll('[data-lv]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lv === d.level));
+  }
+  q('#f-low').onchange = e => { d.low_at = e.target.value === '' ? null : +e.target.value; lowTouched = true; };
+  q('#f-cat').onchange = e => { d.category = e.target.value; if (!lowTouched) { d.low_at = defaultLow(d); q('#f-low').innerHTML = lowHtml(); } };
+  const fail = m => { q('#f-err').textContent = m; q('#f-err').hidden = false; };
+  dlg.onclick = async e => {
+    if (e.target === dlg) return dlg.close();
+    const b = e.target.closest('button'); if (!b || busy) return;
+    if (b.dataset.track && b.dataset.track !== d.track) { d.track = b.dataset.track; d.low_at = d.low_at == null ? null : defaultLow({ ...d, category: '' }); d.qty = Math.max(1, Math.round(d.qty)); drawAmt(); }
+    if (b.dataset.lv) setLv(+b.dataset.lv);
+    if (b.dataset.n) { d.qty = Math.max(1, num(+d.qty + +b.dataset.n)); drawAmt(); q(`[data-n="${b.dataset.n}"]:not(:disabled)`)?.focus(); }
+    if (b.dataset.x === 'close') dlg.close();
+    if (b.dataset.x === 'fin') { dlg.close(); finished(item); }
+    if (b.dataset.x === 'del') {
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete it for good'; return; }
+      busy = true; const { error } = await sb.from('home_items').delete().eq('id', item.id); busy = false;
+      if (error) return fail("Couldn't delete it. Please try again.");
+      S.items = S.items.filter(i => i !== item); dlg.close(); render(); toast(`${item.name} deleted`);
+    }
+  };
+  q('form').onsubmit = async e => {
+    e.preventDefault(); if (busy) return;
+    const name = q('#f-name').value.trim();
+    if (!name) { q('#f-name').focus(); return fail('Give it a name first.'); }
+    const place = q('#f-place').value;
+    if (S.items.some(i => i !== item && i.place === place && i.name.toLowerCase() === name.toLowerCase())) return fail(`${name} is already in the ${place}. Open it there to change it, or use a different name.`);
+    if (!(d.qty > 0)) return fail('How many are there? If none are left, tap All gone.');
+    const row = { name, place, category: q('#f-cat').value, emoji: q('#f-emoji').value.trim() || '📦', unit: q('#f-unit').value.trim(), track: d.track, qty: d.qty, level: d.track === 'level' ? d.level : null, low_at: d.low_at, best_by: q('#f-best').value || null, note: q('#f-note').value.trim(), ...mark(place) };
+    busy = true; q('#f-save').disabled = true;
+    const ok = item ? await patch(item, row) : await add(row);
+    busy = false; q('#f-save') && (q('#f-save').disabled = false);
+    if (ok) { S.find = ''; dlg.close(); render(); toast(`${name}: ${amountText(row).toLowerCase()}`); } else fail("That didn't save. Check your connection and try again.");
+  };
+  drawAmt(); dlg.showModal(); dlg.scrollTop = 0;
+  if (!known && !d.name) q('#f-name').focus(); else q('#f-save').focus({ preventScroll: true });
+}
+
+function finishAudit() {
+  const a = S.audit, left = S.items.filter(i => i.place === a.place && i.last_audit_id !== a.id && !isOut(i));
+  const close = async gone => {
+    try {
+      if (gone) { const { error } = await sb.from('home_items').update({ qty: 0, level: null, last_audit_id: a.id }).in('id', left.map(i => i.id)); if (error) throw error; }
+      const { error } = await sb.from('home_audits').update({ finished_at: new Date().toISOString() }).eq('id', a.id); if (error) throw error;
+      S.audit = null; S.find = ''; dlg.close(); await load(); render(); scrollTo(0, 0); toast(`${PLACES[a.place].title} audit done`);
+    } catch (e) { failed(e); }
+  };
+  if (!left.length) return close(false);
+  dlg.innerHTML = `<div class="sheet"><h1 style="font-size:22px">${left.length} not checked yet</h1><p class="sub">${left.map(i => esc(i.name)).join(', ')}</p><p>If you didn't see them in the ${a.place}, mark them as gone.</p><button class="btn wide" data-f="gone">Mark them gone and finish</button><button class="btn plain wide" style="margin-top:10px" data-f="keep">Keep them and finish</button><button class="btn wide" style="margin-top:4px;background:none;color:var(--pri-d)" data-f="back">Go back and check</button></div>`;
+  dlg.onclick = e => { if (e.target === dlg) return dlg.close(); const f = e.target.dataset.f; if (!f) return; if (f === 'back') return dlg.close(); dlg.querySelectorAll('button').forEach(b => b.disabled = true); close(f === 'gone').finally(() => dlg.querySelectorAll('button').forEach(b => b.disabled = false)); };
+  dlg.showModal();
+}
+
+/* ---------- taps ---------- */
+let starting = false;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const i = S.items.find(x => x.id === b.dataset.id), act = b.dataset.act;
+  if (act === 'tab') { S.view = b.dataset.v; render(); scrollTo(0, 0); refresh(); }
+  if (act === 'new') sheet({});
+  if (act === 'edit' && i) sheet(i, i);
+  if (act === 'more') patch(i, { qty: num(+i.qty + 1), ...mark(i.place) });
+  if (act === 'less' && +i.qty > 0) +i.qty <= 1 ? finished(i) : patch(i, { qty: num(+i.qty - 1), ...mark(i.place) });
+  if (act === 'same') patch(i, mark(i.place));
+  if (act === 'gone') patch(i, { qty: 0, level: null, ...mark(i.place) }, `${i.name}: none left`);
+  if (act === 'bought') {
+    if (i.track === 'level') patch(i, isOut(i) ? { qty: 1, level: 100, best_by: null } : { qty: num(+i.qty + 1) }, `${i.name} restocked`);
+    else sheet({ ...i, best_by: isOut(i) ? null : i.best_by }, i);
+  }
+  if (act === 'share') {
+    const text = 'To buy:\n' + S.items.filter(isLow).sort(byName).map(x => `• ${x.name}${isOut(x) ? '' : ` (${amountText(x).toLowerCase()})`}`).join('\n');
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('List copied'); } } catch (err) { if (err.name !== 'AbortError') toast("Couldn't share the list"); }
+  }
+  if (act === 'audit' && !starting) {
+    starting = true;
+    try {
+      const p = S.view; let a = openAudit(p);
+      if (!a) {
+        const r = await sb.from('home_audits').insert({ place: p }).select().single();
+        if (r.error && r.error.code !== '23505') throw r.error;
+        if (r.error) { await load(); a = openAudit(p); } else { a = r.data; S.audits.unshift(a); }  // someone else just started it: join theirs
+      }
+      S.audit = a; S.find = ''; render(); scrollTo(0, 0);
+    } catch (err) { failed(err); } finally { starting = false; }
+  }
+  if (act === 'pause') { S.audit = null; S.find = ''; render(); scrollTo(0, 0); }
+  if (act === 'finish') finishAudit();
+  if (act === 'lib') { const l = LIB[S.audit.place].find(x => x.name === b.dataset.name), x = S.items.find(y => y.place === S.audit.place && y.name.toLowerCase() === l.name.toLowerCase()); x ? sheet(x, x) : sheet({ ...l, lib: true }); }
+  if (act === 'custom') custom();
+  if (act === 'out') { await sb.auth.signOut({ scope: 'local' }); }
+});
+function custom() {
+  const name = S.find.trim(), p = S.audit.place, same = n => n.toLowerCase() === name.toLowerCase();
+  const x = S.items.find(i => i.place === p && same(i.name)), l = LIB[p].find(y => same(y.name));
+  if (x) sheet(x, x); else if (l) sheet({ ...l, lib: true }); else sheet({ name: name[0].toUpperCase() + name.slice(1) });
+}
+document.addEventListener('input', e => { if (e.target.id === 'find') { S.find = e.target.value; render(); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'find' && e.key === 'Enter' && S.find.trim()) { e.preventDefault(); custom(); } });
+
+/* ---------- start ---------- */
+async function refresh() {
+  if (!S.user || pending || dlg.open) return;
+  try {
+    await load();
+    if (S.audit && !S.audits.some(a => a.id === S.audit.id && !a.finished_at)) { S.audit = null; toast('That audit was finished on another phone'); }
+    if (!pending && !dlg.open) render();
+  } catch (e) { console.error(e); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+
+function signIn() {
+  $('#chrome').innerHTML = '';
+  $('#main').innerHTML = `<form class="card pad" style="margin-top:12vh"><h1>Adeboye Home</h1><p class="sub">Sign in with your budget app login.</p><label for="em">Email</label><input id="em" type="email" autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><p class="err" role="alert" id="se"></p><button class="btn wide">Sign in</button></form>`;
+  $('form').onsubmit = async e => {
+    e.preventDefault(); const b = $('form .btn'); b.disabled = true; $('#se').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+    b.disabled = false; if (error) $('#se').textContent = error.message;
+  };
+}
+async function enter(user) {
+  S.user = null; $('#chrome').innerHTML = ''; $('#main').innerHTML = '<p class="sub">Loading…</p>';
+  const again = (msg, extra = '') => { $('#main').innerHTML = `<div class="card empty" style="margin-top:12vh"><p>${msg}</p><button class="btn" id="again">Try again</button>${extra}</div>`; $('#again').onclick = () => enter(user); };
+  try {
+    const { data, error } = await sb.from('home_members').select('user_id');
+    if (error) throw error;
+    if (!data.length) return again(`${esc(user.email)} isn't set up for the home app.`, '<p style="margin:14px 0 0"><button class="btn soft" data-act="out">Use another login</button></p>');
+    await load(); S.user = user; render();
+  } catch (e) { console.error(e); again("Couldn't load your kitchen. Check your connection."); }
+}
+let who;
+sb.auth.onAuthStateChange((_e, s) => {
+  const id = s ? s.user.id : null; if (id === who) return; who = id;
+  setTimeout(() => { if (s) enter(s.user); else { Object.assign(S, { user: null, items: [], audits: [], audit: null }); if (dlg.open) dlg.close(); signIn(); } });
+});
+</script>
+</body>
+</html>
