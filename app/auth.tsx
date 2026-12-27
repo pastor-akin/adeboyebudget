@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
+  StyleSheet, KeyboardAvoidingView, Linking, Platform, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
@@ -63,6 +63,11 @@ export default function AuthScreen() {
           <TouchableOpacity style={styles.button} onPress={signIn} disabled={loading} activeOpacity={0.85}>
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign in</Text>}
           </TouchableOpacity>
+
+          {/* The reset page lives in Adeboye Home; both apps share the same logins. */}
+          <TouchableOpacity style={styles.forgot} onPress={() => Linking.openURL('https://pastor-akin.github.io/adeboyebudget/home/#forgot')}>
+            <Text style={styles.forgotText}>Forgot password?</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -84,5 +89,7 @@ const styles = StyleSheet.create({
   },
   error: { color: Colors.error, fontSize: 13.5, fontWeight: '600', marginBottom: 12 },
   button: { backgroundColor: Colors.primary, borderRadius: Radius.full, paddingVertical: 16, alignItems: 'center', marginTop: 4 },
+  forgot: { paddingVertical: 14, alignItems: 'center', marginTop: 6 },
+  forgotText: { color: Colors.primaryDark, fontSize: 15, fontWeight: '700' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

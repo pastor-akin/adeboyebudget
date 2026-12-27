@@ -93,7 +93,10 @@ details summary{cursor:pointer;font-weight:700;color:var(--pri-d);padding:14px 0
 <script src="supabase.js"></script>
 <script>
 // The publishable key is meant to be public; database rules decide who sees what.
-const sb = supabase.createClient('https://djncsbgmqmmjhblwvhto.supabase.co', 'sb_publishable_jwfZRZH5dpK0OnG6ilFnhA_G0Nt-Zeo', { auth: { detectSessionInUrl: false } });
+// Reset-password emails land here with the result after the #. Read it before the client clears it.
+const hash = new URLSearchParams(location.hash.slice(1));
+let recovering = hash.get('type') === 'recovery' && hash.has('access_token'), linkError = hash.has('error') || hash.has('error_code'), wantForgot = location.hash === '#forgot';
+const sb = supabase.createClient('https://djncsbgmqmmjhblwvhto.supabase.co', 'sb_publishable_jwfZRZH5dpK0OnG6ilFnhA_G0Nt-Zeo');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const PLACES = { fridge: { title: 'Fridge', emoji: '🥛' }, freezer: { title: 'Freezer', emoji: '❄️' } };
@@ -446,11 +449,41 @@ setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 
 function signIn() {
   $('#chrome').innerHTML = '';
-  $('#main').innerHTML = `<form class="card pad" style="margin-top:12vh"><h1>Adeboye Home</h1><p class="sub">Sign in with your budget app login.</p><label for="em">Email</label><input id="em" type="email" autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><p class="err" role="alert" id="se"></p><button class="btn wide">Sign in</button></form>`;
+  $('#main').innerHTML = `<form class="card pad" style="margin-top:12vh"><h1>Adeboye Home</h1><p class="sub">Sign in with your budget app login.</p><label for="em">Email</label><input id="em" type="email" autocomplete="username" autocapitalize="none"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><p class="err" role="alert" id="se"></p><button class="btn wide">Sign in</button><button type="button" id="fg" class="btn wide" style="background:none;color:var(--pri-d);margin-top:6px">Forgot password?</button></form>`;
+  $('#fg').onclick = () => forgot($('#em').value.trim());
+  if (linkError) { linkError = false; history.replaceState(null, '', location.pathname); return forgot('', 'That reset link has expired or was already used. Send a new one.'); }
+  if (wantForgot) { wantForgot = false; history.replaceState(null, '', location.pathname); return forgot(''); }
   $('form').onsubmit = async e => {
     e.preventDefault(); const b = $('form .btn'); b.disabled = true; $('#se').textContent = '';
     const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
     b.disabled = false; if (error) $('#se').textContent = error.message;
+  };
+}
+function forgot(email, msg = '') {
+  $('#main').innerHTML = `<form class="card pad" style="margin-top:12vh"><h1>Reset password</h1><p class="sub">We'll email you a link to choose a new one. It works for the budget app too.</p><p class="err" role="alert" id="se">${esc(msg)}</p><label for="em">Email</label><input id="em" type="email" autocomplete="username" autocapitalize="none" value="${esc(email)}"><button class="btn wide" style="margin-top:16px">Email me a link</button><button type="button" id="bk" class="btn wide" style="background:none;color:var(--pri-d);margin-top:6px">Back to sign in</button></form>`;
+  $('#bk').onclick = signIn;
+  $('form').onsubmit = async e => {
+    e.preventDefault(); const to = $('#em').value.trim(), b = $('form .btn');
+    if (!to) return $('#se').textContent = 'Enter your email.';
+    b.disabled = true; $('#se').textContent = '';
+    const { error } = await sb.auth.resetPasswordForEmail(to, { redirectTo: location.origin + location.pathname });
+    b.disabled = false;
+    if (error) return $('#se').textContent = error.status === 429 ? 'Too many reset emails just now. Wait an hour and try again.' : error.message;
+    $('#main').innerHTML = `<div class="card empty" style="margin-top:12vh"><div class="big">✉️</div><b>Check your email</b><p>If ${esc(to)} has a login, a reset link is on its way. Use the newest email, and check spam.</p><button class="btn soft" id="bk">Back to sign in</button></div>`;
+    $('#bk').onclick = signIn;
+  };
+}
+function newPassword(user) {
+  $('#chrome').innerHTML = '';
+  $('#main').innerHTML = `<form class="card pad" style="margin-top:12vh"><h1>Choose a new password</h1><p class="sub">For ${esc(user.email)}</p><input type="email" autocomplete="username" value="${esc(user.email)}" hidden><label for="p1">New password</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Type it again</label><input id="p2" type="password" autocomplete="new-password"><p class="err" role="alert" id="se"></p><button class="btn wide">Save password</button></form>`;
+  $('form').onsubmit = async e => {
+    e.preventDefault(); const a = $('#p1').value, b = $('form .btn');
+    if (a.length < 8) return $('#se').textContent = 'Use at least 8 characters.';
+    if (a !== $('#p2').value) return $('#se').textContent = "The two passwords don't match.";
+    b.disabled = true; $('#se').textContent = '';
+    const { error } = await sb.auth.updateUser({ password: a });
+    b.disabled = false; if (error) return $('#se').textContent = error.message;
+    recovering = false; toast('Password changed'); enter(user);
   };
 }
 async function enter(user) {
@@ -466,7 +499,7 @@ async function enter(user) {
 let who;
 sb.auth.onAuthStateChange((_e, s) => {
   const id = s ? s.user.id : null; if (id === who) return; who = id;
-  setTimeout(() => { if (s) enter(s.user); else { Object.assign(S, { user: null, items: [], audits: [], audit: null }); if (dlg.open) dlg.close(); signIn(); } });
+  setTimeout(() => { if (s) recovering ? newPassword(s.user) : enter(s.user); else { Object.assign(S, { user: null, items: [], audits: [], audit: null }); if (dlg.open) dlg.close(); signIn(); } });
 });
 </script>
 </body>
