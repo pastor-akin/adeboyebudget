@@ -148,3 +148,72 @@ on conflict (id) do nothing;
 -- ── "Feeds how many people": qty is roughly how many people it's enough for ──
 alter table public.home_items drop constraint if exists home_items_track_check;
 alter table public.home_items add constraint home_items_track_check check (track in ('level', 'count', 'serves'));
+
+-- ── Milton pantry, and meal ideas as notifications (supabase/functions/home-ideas) ──
+insert into public.home_places (id, site, name, kind, sort) values ('milton-pantry', 'Milton', 'Pantry', 'pantry', 100) on conflict (id) do nothing;
+
+-- When the current batch went in, so old leftovers are never suggested as dinner.
+alter table public.home_items add column if not exists stocked_at timestamptz not null default now();
+create or replace function home_private.touch() returns trigger
+language plpgsql set search_path = '' as
+$$ begin
+  new.updated_at := now(); new.updated_by := auth.uid();
+  if old.qty = 0 and new.qty > 0 then new.stocked_at := now(); end if;
+  return new;
+end $$;
+
+-- One row per phone that turned meal ideas on.
+create table if not exists public.home_push_subs (
+  endpoint   text primary key check (endpoint like 'https://%' and length(endpoint) < 1000),
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  p256dh     text not null check (length(p256dh) < 200),
+  auth       text not null check (length(auth) < 100),
+  created_at timestamptz not null default now()
+);
+create index if not exists home_push_subs_user_idx on public.home_push_subs (user_id);
+alter table public.home_push_subs enable row level security;
+revoke all on public.home_push_subs from anon, authenticated;
+grant select, insert, update, delete on public.home_push_subs to authenticated;
+drop policy if exists "home: own phones" on public.home_push_subs;
+create policy "home: own phones" on public.home_push_subs for all to authenticated
+  using (user_id = (select auth.uid()) and (select home_private.is_member()))
+  with check (user_id = (select auth.uid()) and (select home_private.is_member()));
+
+-- Keys and schedule. Only the server can read this.
+create table if not exists public.home_push_state (
+  id            int primary key default 1 check (id = 1),
+  vapid_public  text,
+  vapid_private text,
+  cron_secret   text not null default encode(extensions.gen_random_bytes(32), 'hex'),
+  next_at       timestamptz not null,
+  recent        text[] not null default '{}'
+);
+alter table public.home_push_state enable row level security;
+revoke all on public.home_push_state from anon, authenticated;
+grant select, update on public.home_push_state to service_role;
+grant select, delete on public.home_push_subs to service_role;
+grant select on public.home_items, public.home_places, public.home_members to service_role;
+
+-- A random afternoon 2 to 5 days out, between 3:30 and 6:00 New York time.
+create or replace function home_private.next_idea_at() returns timestamptz
+language sql volatile set search_path = '' as $$
+  select (((now() at time zone 'America/New_York')::date + 2 + floor(random() * 4)::int)
+          + time '15:30' + make_interval(mins => floor(random() * 150)::int)) at time zone 'America/New_York'
+$$;
+insert into public.home_push_state (id, next_at) values (1, home_private.next_idea_at()) on conflict (id) do nothing;
+
+-- Checks every 20 minutes whether an idea is due. Moving next_at first means it can't send twice.
+create or replace function home_private.push_tick() returns void
+language plpgsql security definer set search_path = '' as $$
+declare s text;
+begin
+  if not exists (select 1 from public.home_push_subs) then return; end if;
+  update public.home_push_state set next_at = home_private.next_idea_at() where id = 1 and next_at <= now() returning cron_secret into s;
+  if s is null then return; end if;
+  perform net.http_post(
+    url := 'https://djncsbgmqmmjhblwvhto.supabase.co/functions/v1/home-ideas',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-home-cron', s),
+    body := '{"action":"send"}'::jsonb, timeout_milliseconds := 20000);
+end $$;
+revoke all on function home_private.push_tick(), home_private.next_idea_at() from public, anon, authenticated;
+select cron.schedule('home-meal-ideas', '*/20 * * * *', 'select home_private.push_tick()');
