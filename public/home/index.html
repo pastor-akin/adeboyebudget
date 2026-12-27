@@ -97,6 +97,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--pri-d);padding:14px 0
 .dest .chip{color:var(--c);border-color:var(--cl);background:var(--card)}
 .dest .chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
 .line.on{background:var(--cl)}.line.on .mt{color:var(--c);font-weight:700}
+.unit{grid-column:1/-1;background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:12px}.unit>b{display:block;margin:0 4px 8px;overflow-wrap:anywhere}
+.unit .spot{background:var(--bg);box-shadow:none;border-radius:14px;min-height:66px;padding:10px}.unit .em{background:var(--card)}
+.half{display:grid;grid-template-columns:1fr 1fr;background:var(--hi);border-radius:999px;padding:4px;margin-bottom:12px}
+.half button{border-radius:999px;min-height:44px;font-weight:700;color:var(--ink2)}.half button[aria-pressed=true]{background:var(--card);color:var(--pri-d);box-shadow:var(--sh)}
+.dest .chips{gap:6px}.dest .chip{font-size:13.5px;padding:8px 11px}
 </style>
 </head>
 <body>
@@ -161,6 +166,8 @@ const libOf = n => LIB.find(l => l.name.toLowerCase() === n.trim().toLowerCase()
 const S = { user: null, places: [], items: [], audits: [], view: 'places', mode: null, audit: null, find: '', rc: null };
 const placeOf = id => S.places.find(p => p.id === id) || { id, site: '', name: 'Unknown', kind: 'pantry' };
 const placeName = id => { const p = placeOf(id); return `${p.site} · ${p.name}`; };
+// The two halves of a fridge/freezer: [fridge, freezer], or [] for a single unit.
+const halves = id => { const top = placeOf(id).parent || id, kids = S.places.filter(p => p.parent === top); return kids.length ? [placeOf(top), ...kids] : []; };
 const sites = () => [...new Set(S.places.map(p => p.site))];
 
 /* ---------- amounts ---------- */
@@ -216,7 +223,8 @@ async function load() {
     sb.from('home_places').select('*').order('sort')
   ]);
   if (a.error || b.error || c.error) throw a.error || b.error || c.error;
-  S.items = a.data; S.audits = b.data; S.places = c.data;
+  S.items = a.data; S.audits = b.data; // A fridge's freezer part takes its fridge's name and location, so renaming the fridge renames both.
+  S.places = c.data.map(p => { const f = p.parent && c.data.find(x => x.id === p.parent); return f ? { ...p, site: f.site, name: f.name + ' freezer' } : p; });
 }
 // Saves run one after another so quick taps land in order.
 let chain = Promise.resolve();
@@ -289,18 +297,23 @@ function placesScreen() {
     return h + (hits.length ? `<div class="card" style="margin-top:14px">${hits.map(i => `<div class="row"><button class="open" data-act="go" data-v="${esc(i.place)}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${esc(amountText(i))} · ${esc(placeName(i.place))}</span></span></button></div>`).join('')}</div>` : `<div class="card empty" style="margin-top:14px"><b>No “${esc(S.find.trim())}” anywhere</b></div>`);
   }
   h += S.rc ? `<div class="banner" style="margin-top:14px"><div><b>Receipt not finished</b><span class="sub">${S.rc.lines.length} left to sort</span></div><button class="btn sm" data-act="rcopen">Continue</button></div>` : '<button class="btn soft wide" data-act="scan" style="margin-top:12px">🧾 Scan a grocery receipt</button>';
-  for (const s of sites()) h += `<h2 class="site">${esc(s)}</h2><div class="spots">${S.places.filter(p => p.site === s).map(p => {
-    const n = S.items.filter(i => i.place === p.id && !isOut(i)).length;
-    return `<button class="spot" data-act="go" data-v="${esc(p.id)}"><span class="em">${KINDS[p.kind]}</span><span><span class="nm">${esc(p.name)}</span><span class="mt">${openAudit(p.id) ? 'Audit in progress' : n ? `${n} item${n === 1 ? '' : 's'}` : 'Nothing yet'}</span></span></button>`;
+  for (const s of sites()) h += `<h2 class="site">${esc(s)}</h2><div class="spots">${S.places.filter(p => p.site === s && !p.parent).map(p => {
+    const note = id => { const n = S.items.filter(i => i.place === id && !isOut(i)).length; return openAudit(id) ? 'Audit in progress' : n ? `${n} item${n === 1 ? '' : 's'}` : 'Nothing yet'; };
+    const btn = (q, name) => `<button class="spot" data-act="go" data-v="${esc(q.id)}"><span class="em">${KINDS[q.kind]}</span><span><span class="nm">${esc(name)}</span><span class="mt">${note(q.id)}</span></span></button>`;
+    const two = halves(p.id);
+    return two.length ? `<div class="unit" role="group" aria-label="${esc(p.name)}"><b>${esc(p.name)} <span class="sub" style="font-weight:400">with freezer</span></b><div class="spots">${two.map(q => btn(q, q.kind === 'fridge' ? 'Fridge' : 'Freezer')).join('')}</div></div>` : btn(p, p.name);
   }).join('')}</div>`;
   return h + '<p style="text-align:center;margin-top:26px"><button class="sub" data-act="rename" style="padding:12px">Rename places</button><button class="sub" data-act="out" style="padding:12px">Sign out</button></p>';
 }
+// Switch between a fridge and its own freezer without going back. Used on every screen of a place.
+const halfSwitch = id => { const h = halves(id); return h.length ? `<div class="half" role="group" aria-label="Which part">${h.map(q => `<button data-act="half" data-v="${esc(q.id)}" aria-pressed="${q.id === id}">${KINDS[q.kind]} ${q.kind === 'fridge' ? 'Fridge' : 'Freezer'}</button>`).join('')}</div>` : ''; };
 const backBtn = (act, t) => `<button class="back" data-act="${act}">‹ ${esc(t)}</button>`;
 
 function placeScreen(p) {
   const P = placeOf(p), items = S.items.filter(i => i.place === p).sort(byName), open = openAudit(p), last = lastAudit(p);
   const here = items.filter(i => !isOut(i)), out = items.filter(isOut), use = here.filter(soon).sort((a, b) => a.best_by < b.best_by ? -1 : 1);
   let h = `${backBtn('home', 'All places')}<div class="top"><div><h1>${esc(P.name)}</h1><span class="sub">${esc(P.site)} · ${here.length} item${here.length === 1 ? '' : 's'}${last ? ` · audited ${ago(last.finished_at)}` : ''}</span></div>${items.length && !open ? '<button class="btn soft sm" data-act="audit">Full audit</button>' : ''}</div>`;
+  h += halfSwitch(p);
   if (open) h += `<div class="banner"><div><b>Audit in progress</b><span class="sub">${items.filter(i => i.last_audit_id === open.id).length} checked so far</span></div><button class="btn sm" data-act="audit">Continue</button></div>`;
   if (here.length) h += '<div class="act2"><button class="btn" data-act="take">− Take out</button><button class="btn soft" data-act="put">+ Put in</button></div>';
   else if (!open) h += `<div class="card empty"><div class="big">${KINDS[P.kind]}</div><b>${items.length ? 'Nothing left in here' : 'Nothing recorded yet'}</b><p>Go through it once and tap what you see. It takes a few minutes.</p><button class="btn" data-act="audit">Start the full audit</button><p style="margin:12px 0 0"><button class="btn soft" data-act="put">Just put something in</button></p></div>`;
@@ -312,6 +325,7 @@ function placeScreen(p) {
 function takeScreen(p) {
   const q = S.find.trim().toLowerCase(), here = S.items.filter(i => i.place === p && !isOut(i)).sort(byName), list = here.filter(i => i.name.toLowerCase().includes(q));
   let h = `<div class="top"><div><h1>Take out</h1><span class="sub">${esc(placeName(p))}</span></div><button class="btn plain sm" data-act="done">Done</button></div>`;
+  h += halfSwitch(p);
   if (here.length > 6) h += `<input id="find" type="search" placeholder="Find it" aria-label="Find it" value="${esc(S.find)}" autocomplete="off" style="margin-bottom:12px">`;
   if (!list.length) return h + `<div class="card empty"><b>${here.length ? 'Not in here' : 'Nothing left in here'}</b></div>`;
   return h + `<div class="card">${list.map(i => `<div class="row"><button class="open" data-act="takemore" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${[esc(amountText(i)), bestBy(i)].filter(Boolean).join(' · ')}</span></span></button>${i.track === 'count' ? `<button class="btn plain sm" data-act="takemore" data-id="${i.id}" aria-label="Take more than one ${esc(i.name)}">More</button><button class="btn sm" data-act="take1" data-id="${i.id}" aria-label="Take 1 ${esc(i.name)}">Take 1</button>` : `<button class="btn sm" data-act="takemore" data-id="${i.id}" aria-label="Use some ${esc(i.name)}">Use some</button>`}</div>`).join('')}</div>`;
@@ -344,7 +358,7 @@ function picker(p, a) {
   return h + `<div class="tiles" style="margin-top:14px">${FAMS.filter(f => f.where.includes(kind)).map(f => { const n = f.kinds.filter(ok).length; return `<button class="tile" data-act="fam" data-name="${esc(f.name)}"><span>${f.emoji}</span>${esc(f.name)}${n ? `<small>✓ ${n} added</small>` : ''}</button>`; }).join('')}<button class="tile" data-act="other"><span>➕</span>Something else</button></div>`;
 }
 function putScreen(p) {
-  return `<div class="top"><div><h1>Put in</h1><span class="sub">${esc(placeName(p))}</span></div><button class="btn plain sm" data-act="done">Done</button></div>` + picker(p, null);
+  return `<div class="top"><div><h1>Put in</h1><span class="sub">${esc(placeName(p))}</span></div><button class="btn plain sm" data-act="done">Done</button></div>` + halfSwitch(p) + picker(p, null);
 }
 
 function auditScreen() {
@@ -650,12 +664,12 @@ function takeSheet(i) {
   dlg.showModal();
 }
 function renameSheet() {
-  dlg.innerHTML = `<form class="sheet"><div class="top" style="margin:0"><h1 style="font-size:22px">Rename places</h1><button type="button" class="btn plain sm" id="rx">Cancel</button></div>${sites().map(s => `<label>Location<input data-site="${esc(s)}" maxlength="40" value="${esc(s)}" required></label><div class="two">${S.places.filter(p => p.site === s).map(p => `<label style="margin-top:0">${KINDS[p.kind]} ${p.kind[0].toUpperCase() + p.kind.slice(1)}<input data-pid="${esc(p.id)}" maxlength="40" value="${esc(p.name)}" required></label>`).join('')}</div>`).join('')}<p class="err" role="alert" id="re"></p><button class="btn wide">Save names</button></form>`;
+  dlg.innerHTML = `<form class="sheet"><div class="top" style="margin:0"><h1 style="font-size:22px">Rename places</h1><button type="button" class="btn plain sm" id="rx">Cancel</button></div>${sites().map(s => `<label>Location<input data-site="${esc(s)}" maxlength="40" value="${esc(s)}" required></label><div class="two">${S.places.filter(p => p.site === s && !p.parent).map(p => `<label style="margin-top:0">${KINDS[p.kind]} ${p.kind[0].toUpperCase() + p.kind.slice(1)}<input data-pid="${esc(p.id)}" maxlength="40" value="${esc(p.name)}" required></label>`).join('')}</div>`).join('')}<p class="err" role="alert" id="re"></p><button class="btn wide">Save names</button></form>`;
   dlg.onclick = e => { if (e.target === dlg || e.target.id === 'rx') dlg.close(); };
   dlg.querySelector('form').onsubmit = async e => {
     e.preventDefault(); const b = dlg.querySelector('form>.btn'); b.disabled = true;
     const site = {}; dlg.querySelectorAll('[data-site]').forEach(x => site[x.dataset.site] = x.value.trim());
-    const jobs = S.places.map(p => ({ p, name: dlg.querySelector(`[data-pid="${p.id}"]`).value.trim(), site: site[p.site] })).filter(j => j.name !== j.p.name || j.site !== j.p.site);
+    const jobs = S.places.filter(p => !p.parent).map(p => ({ p, name: dlg.querySelector(`[data-pid="${p.id}"]`).value.trim(), site: site[p.site] })).filter(j => j.name !== j.p.name || j.site !== j.p.site);
     if (jobs.some(j => !j.name || !j.site)) { b.disabled = false; return dlg.querySelector('#re').textContent = 'Every place needs a name.'; }
     const rs = await Promise.all(jobs.map(j => sb.from('home_places').update({ name: j.name, site: j.site }).eq('id', j.p.id)));
     b.disabled = false; await load().catch(() => {});
@@ -688,6 +702,7 @@ document.addEventListener('click', async e => {
   const i = S.items.find(x => x.id === b.dataset.id), act = b.dataset.act;
   
   if (act === 'tab' || act === 'go') to(b.dataset.v);
+  if (act === 'half') to(b.dataset.v, S.mode);
   if (act === 'home') to('places');
   if (act === 'take' || act === 'put') to(S.view, act);
   if (act === 'done') to(S.view);

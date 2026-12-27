@@ -131,3 +131,16 @@ returns setof public.home_items language sql set search_path = '' as $$
 $$;
 revoke all on function public.home_adjust(uuid, numeric, uuid) from public, anon;
 grant execute on function public.home_adjust(uuid, numeric, uuid) to authenticated;
+
+-- ── Fridges with their own freezer compartment, and Milton ──────────────────
+-- A part points at its fridge; the app shows it as "<fridge name> freezer".
+alter table public.home_places add column if not exists parent text references public.home_places(id) on update cascade;
+create index if not exists home_places_parent_idx on public.home_places (parent);
+update public.home_places set sort = sort * 10 where sort < 10;
+insert into public.home_places (id, site, name, kind, sort, parent) values
+  ('milton-fridge',         'Milton',      'Fridge',       'fridge',  90, null),
+  ('v-fridge-1-freezer',    'V',           'Freezer part', 'freezer', 11, 'v-fridge-1'),
+  ('v-fridge-2-freezer',    'V',           'Freezer part', 'freezer', 21, 'v-fridge-2'),
+  ('ww-fridge-freezer',     'West Warren', 'Freezer part', 'freezer', 61, 'ww-fridge'),
+  ('milton-fridge-freezer', 'Milton',      'Freezer part', 'freezer', 91, 'milton-fridge')
+on conflict (id) do nothing;
