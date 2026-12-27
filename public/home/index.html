@@ -122,7 +122,7 @@ const KINDS = { fridge: '🥛', freezer: '❄️', pantry: '🥫' };
 const CATS = ['Drinks', 'Dairy & eggs', 'Meat & fish', 'Fruit & veg', 'Leftovers & meals', 'Bread & baking', 'Rice, pasta & grains', 'Cans & jars', 'Sauces & spreads', 'Oils & spices', 'Snacks & treats', 'Other'];
 
 // The quick-pick tiles: [tile, emoji, group, where it usually lives, kinds].
-// Each kind: button~full name | emoji | L = how much is left, C = count | unit | size:number;...
+// Each kind: button~full name | emoji | L = how much is left, C = count, S = feeds how many | unit | size:number;...
 const FAMS = [
   ['Bread', '🍞', 'Bread & baking', 'pantry fridge freezer', 'Sliced~Sliced bread|🍞|L|loaf,Homemade~Homemade bread|🍞|L|loaf,Rolls~Bread rolls|🥖|C|roll|6 pack:6;12 pack:12,Burger buns|🍔|C|bun|8 pack:8;12 pack:12,Hot dog buns|🌭|C|bun|8 pack:8;12 pack:12,Bagels|🥯|C|bagel|6 pack:6;12 pack:12,Tortillas|🫓|C|tortilla|8 pack:8;10 pack:10;20 pack:20'],
   ['Eggs', '🥚', 'Dairy & eggs', 'fridge pantry', 'Eggs|🥚|C|egg|12 count:12;18 count:18;Bulk (60):60'],
@@ -131,14 +131,14 @@ const FAMS = [
   ['Drinks', '🥤', 'Drinks', 'fridge pantry', 'Bottled water|💧|C|bottle|24 pack:24;40 pack:40,Soda cans|🥤|C|can|6 pack:6;12 pack:12;24 pack:24,Soda bottle|🥤|L|bottle,Iced tea|🍹|L|bottle,Sports drink|🥤|C|bottle|8 pack:8;12 pack:12,Malt drink|🍾|C|bottle|6 pack:6;24 pack:24'],
   ['Fruit', '🍎', 'Fruit & veg', 'fridge pantry', 'Oranges|🍊|C|orange,Apples|🍎|C|apple,Bananas|🍌|C|banana,Grapes|🍇|L|bag,Strawberries|🍓|L|box,Blueberries|🫐|L|box,Clementines|🍊|C|clementine,Pears|🍐|C|pear,Mangoes|🥭|C|mango,Pineapple|🍍|C|pineapple,Watermelon|🍉|L|watermelon,Avocados|🥑|C|avocado,Lemons|🍋|C|lemon,Limes|🍋|C|lime'],
   ['Frozen fruit', '🫐', 'Fruit & veg', 'freezer', 'Mixed berries~Frozen mixed berries|🫐|L|bag,Strawberries~Frozen strawberries|🍓|L|bag,Blueberries~Frozen blueberries|🫐|L|bag,Mango~Frozen mango|🥭|L|bag,Bananas~Frozen bananas|🍌|C|banana'],
-  ['Vegetables', '🥕', 'Fruit & veg', 'fridge pantry', 'Tomatoes|🍅|C|tomato,Onions|🧅|C|onion,Bell peppers|🫑|C|pepper,Hot peppers|🌶️|L|bag,Carrots|🥕|L|bag,Lettuce|🥬|L|bag,Spinach|🥬|L|bag,Broccoli|🥦|C|head,Cucumbers|🥒|C|cucumber,Celery|🥬|L|bunch,Potatoes|🥔|L|bag,Sweet potatoes|🍠|C|sweet potato,Yam|🍠|C|yam,Plantains|🍌|C|plantain,Garlic|🧄|C|head,Ginger|🫚|L|bag,Mushrooms|🍄|L|box'],
+  ['Vegetables', '🥕', 'Fruit & veg', 'fridge pantry', 'Tomatoes|🍅|C|tomato,Onions|🧅|C|onion,Bell peppers|🫑|C|pepper,Hot peppers|🌶️|L|bag,Carrots|🥕|S|,Celery|🥬|S|,Lettuce|🥬|S|,Spinach|🥬|S|,Broccoli|🥦|C|head,Cucumbers|🥒|C|cucumber,Potatoes|🥔|L|bag,Sweet potatoes|🍠|C|sweet potato,Yam|🍠|C|yam,Plantains|🍌|C|plantain,Garlic|🧄|C|head,Ginger|🫚|L|bag,Mushrooms|🍄|L|box'],
   ['Frozen veg', '🥦', 'Fruit & veg', 'freezer', 'Mixed veg‚ home bagged~Mixed vegetables (home bagged)|🥕|C|bag,Mixed veg‚ store bought~Mixed vegetables (store bought)|🥕|C|bag,Tomatoes‚ bagged~Bagged frozen tomatoes|🍅|C|bag,Squash‚ bagged~Bagged frozen squash|🎃|C|bag,Peas~Frozen peas|🫛|L|bag,Corn~Frozen corn|🌽|L|bag,Broccoli~Frozen broccoli|🥦|L|bag,Spinach~Frozen spinach|🥬|L|bag,Green beans~Frozen green beans|🫛|L|bag,Plantain~Frozen plantain|🍌|L|bag,Blended pepper|🌶️|C|container,French fries|🍟|L|bag'],
   ['Chicken', '🍗', 'Meat & fish', 'fridge freezer', 'Breast~Chicken breast|🍗|C|pack,Thighs~Chicken thighs|🍗|C|pack,Drumsticks~Chicken drumsticks|🍗|C|pack,Wings~Chicken wings|🍗|C|pack,Whole~Whole chicken|🐔|C|chicken,Nuggets~Chicken nuggets|🍗|L|bag'],
   ['Meat', '🥩', 'Meat & fish', 'fridge freezer', 'Ground beef|🥩|C|pack,Steak|🥩|C|pack,Stew beef|🥩|C|pack,Goat meat|🍖|C|pack,Lamb|🍖|C|pack,Pork|🥓|C|pack,Turkey|🦃|C|pack,Ground turkey|🦃|C|pack,Bacon|🥓|C|pack,Sausage|🌭|C|pack,Hot dogs|🌭|C|pack,Deli meat|🥪|L|pack'],
   ['Fish', '🐟', 'Meat & fish', 'fridge freezer', 'Salmon|🐟|C|pack,Tilapia|🐟|C|pack,Mackerel|🐟|C|pack,Cod|🐟|C|pack,Shrimp|🦐|L|bag,Fish sticks|🐟|L|box'],
-  ['Cheese & butter', '🧀', 'Dairy & eggs', 'fridge freezer', 'Shredded cheese|🧀|L|bag,Sliced cheese|🧀|C|slice,Block cheese|🧀|L|block,Cheese sticks|🧀|C|stick|12 pack:12;24 pack:24,Butter|🧈|C|stick|4 sticks:4;8 sticks:8,Margarine|🧈|L|tub,Cream cheese|🧀|L|tub'],
-  ['Yogurt & cream', '🥣', 'Dairy & eggs', 'fridge', 'Yogurt cups|🥣|C|cup|4 pack:4;12 pack:12,Yogurt tub|🥣|L|tub,Sour cream|🥣|L|tub,Heavy cream|🥛|L|carton,Coffee creamer|☕|L|bottle'],
-  ['Cooked food', '🍲', 'Leftovers & meals', 'fridge freezer', 'Rice~Cooked rice|🍚|L|container,Jollof rice|🍚|L|container,Stew|🍲|L|container,Soup|🥣|L|container,Pasta~Cooked pasta|🍝|L|container,Beans~Cooked beans|🫘|L|container,Pizza|🍕|C|slice,Leftovers|🥡|L|container'],
+  ['Cheese & butter', '🧀', 'Dairy & eggs', 'fridge freezer', 'Cheese|🧀|S|,Shredded cheese|🧀|S|,Sliced cheese|🧀|C|slice,Cheese sticks|🧀|C|stick|12 pack:12;24 pack:24,Butter|🧈|S|,Margarine|🧈|S|,Cream cheese|🧀|S|'],
+  ['Yogurt & cream', '🥣', 'Dairy & eggs', 'fridge', 'Yogurt|🥣|S|,Yogurt cups|🥣|C|cup|4 pack:4;12 pack:12,Sour cream|🥣|S|,Heavy cream|🥛|L|carton,Coffee creamer|☕|L|bottle'],
+  ['Leftovers', '🥡', 'Leftovers & meals', 'fridge freezer', 'Pizza~Leftover pizza|🍕|S|,Chili~Leftover chili|🌶️|S|,Tea~Leftover tea|🍵|S|,Hot chocolate~Leftover hot chocolate|☕|S|,Rice~Cooked rice|🍚|S|,Jollof rice|🍚|S|,Stew|🍲|S|,Soup|🥣|S|,Pasta~Cooked pasta|🍝|S|,Beans~Cooked beans|🫘|S|,Chicken~Cooked chicken|🍗|S|,Vegetables~Cooked vegetables|🥦|S|,Mixed leftovers|🥡|S|'],
   ['Frozen meals', '🍕', 'Leftovers & meals', 'freezer', 'Pizza~Frozen pizza|🍕|C|pizza,Dinners~Frozen dinners|🍱|C|meal,Waffles|🧇|C|waffle|10 pack:10;24 pack:24;60 pack:60,Pancakes|🥞|C|pancake,Meat pies|🥟|C|pie,Burritos|🌯|C|burrito'],
   ['Ice cream & ice', '🍨', 'Snacks & treats', 'freezer', 'Ice cream|🍨|L|tub,Popsicles|🍡|C|popsicle|12 pack:12;24 pack:24,Ice|🧊|L|bag'],
   ['Rice & grains', '🍚', 'Rice, pasta & grains', 'pantry', 'White rice|🍚|L|bag,Jasmine rice|🍚|L|bag,Basmati rice|🍚|L|bag,Parboiled rice|🍚|L|bag,Brown rice|🍚|L|bag,Oats|🥣|L|box,Garri|🥣|L|bag,Pounded yam flour|🥣|L|bag,Semolina|🥣|L|bag,Quinoa|🥣|L|bag'],
@@ -155,7 +155,7 @@ const FAMS = [
   const f = { name, emoji, category, where: where.split(' ') };
   f.kinds = kinds.split(',').map(x => {
     const [n, e, t, unit, sz] = x.replace(/‚/g, ',').split('|'), [label, full] = n.split('~');
-    return { name: full || label, label, emoji: e, category, unit, track: t === 'L' ? 'level' : 'count', sizes: sz ? sz.split(';').map(z => { const k = z.lastIndexOf(':'); return [z.slice(0, k), +z.slice(k + 1)]; }) : [] };
+    return { name: full || label, label, emoji: e, category, unit, track: { L: 'level', C: 'count', S: 'serves' }[t], sizes: sz ? sz.split(';').map(z => { const k = z.lastIndexOf(':'); return [z.slice(0, k), +z.slice(k + 1)]; }) : [] };
   });
   return f;
 });
@@ -185,8 +185,13 @@ function levelWord(v) {
   if (v >= 18) return 'About ¼ left';
   return v > 0 ? 'Almost empty' : 'Empty';
 }
+// "serves" items keep a rough head count in qty: 1, 3 or 5 when picked, and they add up.
+const SERVES = [[1, '1 person'], [3, '2–3 people'], [5, '4 or more']];
+const MANY = 5;
+const feeds = q => q <= 1 ? 0 : q <= 3 ? 1 : 2;
 function amountText(i) {
   if (isOut(i)) return 'None left';
+  if (i.track === 'serves') return ['Enough for 1 person', 'Enough for 2–3 people', 'Enough for 4 or more'][feeds(+i.qty)];
   if (i.track === 'count') return plural(i.qty, i.unit) + (i.unit ? '' : ' left');
   const spare = +i.qty - 1;
   return levelWord(i.level ?? 100) + (spare > 0 ? ` + ${num(spare)} unopened` : '');
@@ -284,8 +289,8 @@ function stepper(i) {
   return `<span class="step"><button data-act="less" data-id="${i.id}" aria-label="One less ${esc(i.name)}">−</button><output>${num(i.qty)}</output><button data-act="more" data-id="${i.id}" aria-label="One more ${esc(i.name)}">+</button></span>`;
 }
 function itemRow(i) {
-  const meta = [i.track === 'level' || isOut(i) || i.unit ? esc(amountText(i)) : '', bestBy(i), esc(i.note)].filter(Boolean).join(' · ');
-  return `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${meta}</span></span></button>${i.track === 'level' ? gauge(i) : stepper(i)}</div>`;
+  const meta = [i.track !== 'count' || isOut(i) || i.unit ? esc(amountText(i)) : '', bestBy(i), esc(i.note)].filter(Boolean).join(' · ');
+  return `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${meta}</span></span></button>${i.track === 'level' ? gauge(i) : i.track === 'serves' && !isOut(i) ? `<button class="btn plain sm" data-act="edit" data-id="${i.id}" aria-label="${esc(i.name)}: ${esc(amountText(i))}. Change">👤 ${['1', '2–3', '4+'][feeds(+i.qty)]}</button>` : i.track === 'serves' ? '' : stepper(i)}</div>`;
 }
 const group = (title, list, fn = itemRow) => list.length ? `<h2>${esc(title)}</h2><div class="card">${list.map(fn).join('')}</div>` : '';
 
@@ -416,7 +421,7 @@ const stem = w => w.replace(/ies$/, 'y').replace(/(ch|sh|x|o)es$/, '$1').replace
 const words = t => t.toLowerCase().replace(/[^a-z0-9% ]/g, ' ').split(/\s+/).filter(Boolean).flatMap(w => (SHORT[w] || w).split(' '));
 const LIBW = LIB.map(l => ({ l, w: words(l.name.replace(/\(.*\)/, '')).map(stem) }));
 // "milk", "juice", "bread"… on their own still tell us the picture, group and how to track it.
-const LAST = {}; for (const { l, w } of LIBW) LAST[w[w.length - 1]] ??= l;
+const LAST = {}; for (const { l, w } of LIBW) if (l.category !== 'Leftovers & meals') LAST[w[w.length - 1]] ??= l;
 function guess(text) {
   const ws = words(text).filter(w => !DROP.has(w)), st = ws.map(stem);
   let best = null, top = 0;
@@ -453,7 +458,7 @@ function readReceipt(raw) {
   return list.map((l, id) => {
     const g = guess(l.raw), n = l.n || 1;
     const pack = l.raw.match(/(\d{1,3})\s*(ct|count|pk|pack)\b/i), doz = l.raw.match(/(\d{0,2})\s*(?:dz|doz|dozen)\b/i);
-    const each = g.track === 'level' ? 1 : pack ? +pack[1] : doz ? (+doz[1] || 1) * 12 : g.name === 'Eggs' ? 12 : 1;
+    const each = g.track !== 'count' ? 1 : pack ? +pack[1] : doz ? (+doz[1] || 1) * 12 : g.name === 'Eggs' ? 12 : 1;
     return { id: Date.now() + '-' + id, raw: l.raw, name: g.name.slice(0, 80), emoji: g.emoji, category: g.category, unit: g.unit, track: g.track, qty: Math.max(1, n * each), place: null };
   });
 }
@@ -509,8 +514,9 @@ async function putAway() {
   const groups = {}; let n = 0, bad = false;
   for (const l of R.lines) if (l.place) (groups[l.place + '|' + l.name.toLowerCase()] ??= []).push(l);
   for (const g of Object.values(groups)) {
-    const { place, name, emoji, category, unit, track } = g[0], qty = num(g.reduce((s, l) => s + +l.qty, 0));
+    const { place, name, emoji, category, unit, track } = g[0];
     const x = S.items.find(i => i.place === place && i.name.toLowerCase() === name.toLowerCase());
+    const qty = num(g.reduce((s, l) => s + +l.qty, 0) * ((x || g[0]).track === 'serves' ? MANY : 1));  // a new pack feeds 4 or more
     const ok = !x ? await add({ place, name, emoji, category, unit, track, qty, level: track === 'level' ? 100 : null, low_at: defaultLow({ category, track }) })
       : isOut(x) ? await patch(x, { qty, level: x.track === 'level' ? 100 : null, best_by: null }) : await adjust(x, qty, null, true);
     if (!ok) { bad = true; break; }
@@ -525,16 +531,17 @@ async function putAway() {
 /* ---------- item sheet ---------- */
 const dlg = $('#dlg');
 const LEVELS = [[100, 'Full'], [75, 'About ¾'], [50, 'About half'], [25, 'About ¼'], [10, 'Almost empty']];
-const defaultLow = d => d.category === 'Leftovers & meals' ? null : d.track === 'level' ? 0.25 : 0;
+const defaultLow = d => d.category === 'Leftovers & meals' ? null : d.track === 'level' ? 0.25 : d.track === 'serves' ? 1 : 0;
 function sheet(src, item, fam) {
   const d = { place: S.audit ? S.audit.place : S.places.some(p => p.id === S.view) ? S.view : S.places[0].id, name: '', category: 'Other', emoji: '📦', track: 'count', unit: '', qty: 1, level: 100, best_by: null, note: '', ...src };
   if (!('low_at' in d)) d.low_at = defaultLow(d);
   if (d.level == null) d.level = 100;
-  if (item && isOut(item)) d.qty = 1;
+  if (item && isOut(item)) d.qty = d.track === 'serves' ? MANY : 1;
+  if (!item && d.track === 'serves') d.qty = 3;
   let lowTouched = !!item, busy = false, again = false, picked = !fam;
   const known = !!fam || !!d.name && (item || src.lib), putting = !item && !S.audit;
   const twin = () => S.items.find(i => i !== item && i.place === d.place && i.name.toLowerCase() === d.name.toLowerCase());
-  const lowOpts = () => (d.track === 'level' ? [[0, 'It is finished'], [0.1, 'Almost empty'], [0.25, 'About ¼ is left'], [0.5, 'About half is left'], [1, 'Down to one full']] : [[0, 'It is finished'], [1, '1 left'], [2, '2 left'], [3, '3 left'], [6, '6 left'], [12, '12 left']]);
+  const lowOpts = () => (d.track === 'level' ? [[0, 'It is finished'], [0.1, 'Almost empty'], [0.25, 'About ¼ is left'], [0.5, 'About half is left'], [1, 'Down to one full']] : d.track === 'serves' ? [[0, 'It is finished'], [1, 'Only enough for 1'], [3, 'Only enough for 2–3']] : [[0, 'It is finished'], [1, '1 left'], [2, '2 left'], [3, '3 left'], [6, '6 left'], [12, '12 left']]);
   const lowHtml = () => { const o = lowOpts(); if (d.low_at != null && !o.some(([v]) => v == d.low_at)) o.push([+d.low_at, num(d.low_at) + ' left']); return o.map(([v, t]) => `<option value="${v}" ${d.low_at != null && +d.low_at === v ? 'selected' : ''}>${t}</option>`).join('') + `<option value="" ${d.low_at == null ? 'selected' : ''}>Never</option>`; };
   dlg.innerHTML = `<form class="sheet" novalidate>
     <div class="top" style="margin:0"><h1 style="font-size:22px;overflow-wrap:anywhere">${fam ? `${fam.emoji} ${esc(fam.name)}` : known ? `${esc(d.emoji)} ${esc(d.name)}` : 'Add an item'}</h1><button type="button" class="btn plain sm" data-x="close">Cancel</button></div>
@@ -542,7 +549,7 @@ function sheet(src, item, fam) {
     ${fam ? `<div class="lab">Which kind?</div><div class="chips" role="group" aria-label="Which kind">${fam.kinds.map((k, n) => `<button type="button" class="chip" data-kind="${n}">${k.emoji} ${esc(k.label)}</button>`).join('')}<button type="button" class="chip" data-kind="x">Another kind</button></div><div id="own" hidden><label for="f-own">What is it?</label><input id="f-own" maxlength="80" autocomplete="off"></div>` : ''}
     <div id="rest">
     <p class="sub" id="have" style="margin:14px 0 0" hidden></p>
-    <div class="lab">How do you want to track it?</div><div class="chips" role="group" aria-label="How to track it"><button type="button" class="chip" data-track="count">Count them</button><button type="button" class="chip" data-track="level">How much is left</button></div>
+    <div class="lab">How do you want to track it?</div><div class="chips" role="group" aria-label="How to track it"><button type="button" class="chip" data-track="count">Count them</button><button type="button" class="chip" data-track="level">How much is left</button><button type="button" class="chip" data-track="serves">Feeds how many</button></div>
     <div id="amt"></div>
     <details ${known ? '' : 'open'}><summary>More details</summary>
       ${known ? `<label for="f-name">Name</label><input id="f-name" maxlength="80" value="${esc(d.name)}" autocomplete="off">` : ''}
@@ -565,7 +572,7 @@ function sheet(src, item, fam) {
     const l = k === 'x' ? { name: '', emoji: fam.emoji, category: fam.category, unit: '', track: fam.kinds[0].track } : fam.kinds[k];
     const x = k !== 'x' && S.audit && S.items.find(i => i.place === d.place && i.name.toLowerCase() === l.name.toLowerCase());
     if (x && !isOut(x)) return sheet(x, x);  // already here: change that one
-    Object.assign(d, { name: l.name, emoji: l.emoji, category: l.category, unit: l.unit, track: l.track, qty: l.sizes && l.sizes.length ? l.sizes[0][1] : 1, level: 100 });
+    Object.assign(d, { name: l.name, emoji: l.emoji, category: l.category, unit: l.unit, track: l.track, qty: l.sizes && l.sizes.length ? l.sizes[0][1] : l.track === 'serves' ? 3 : 1, level: 100 });
     d.low_at = defaultLow(d); lowTouched = false;
     q('#f-name').value = d.name; q('#f-emoji').value = d.emoji; q('#f-unit').value = d.unit; q('#f-cat').value = d.category;
     q('#rest').hidden = false; drawAmt(); (k === 'x' ? q('#f-own') : q('#f-save')).focus({ preventScroll: k !== 'x' });
@@ -580,6 +587,7 @@ function sheet(src, item, fam) {
     drawHave();
     dlg.querySelectorAll('[data-track]').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === d.track));
     q('#f-low').innerHTML = lowHtml();
+    if (d.track === 'serves') { q('#amt').innerHTML = `<div class="lab">About how many people is it enough for?</div><div class="chips">${SERVES.map(([v, t]) => `<button type="button" class="chip" data-size="${v}" aria-pressed="${feeds(+d.qty) === feeds(v)}">${t}</button>`).join('')}</div>`; return; }
     if (d.track === 'count') { const sizes = (libOf(d.name) || {}).sizes || [];
       q('#amt').innerHTML = (sizes.length ? `<div class="lab">Size</div><div class="chips">${sizes.map(([t, n]) => `<button type="button" class="chip" data-size="${n}" aria-pressed="${+d.qty === n}">${esc(t)}</button>`).join('')}</div>` : '') + step(sizes.length ? 'How many are left?' : 'How many?', d.qty, 1).replace(/<output>.*<\/output>/, `<input id="f-qty" type="number" inputmode="decimal" min="1" max="9999" step="any" aria-label="How many" value="${num(d.qty)}">`);
       q('#f-qty').onfocus = e => e.target.select(); q('#f-qty').oninput = e => { d.qty = Math.min(9999, num(e.target.value || 0)); }; return; }
@@ -608,7 +616,7 @@ function sheet(src, item, fam) {
     if (b.type === 'submit') again = !!b.dataset.again;
     if (b.dataset.kind) return pick(b.dataset.kind === 'x' ? 'x' : +b.dataset.kind);
     if (b.dataset.size) { d.qty = +b.dataset.size; drawAmt(); q(`[data-size="${b.dataset.size}"]`).focus(); }
-    if (b.dataset.track && b.dataset.track !== d.track) { d.track = b.dataset.track; d.low_at = d.low_at == null ? null : defaultLow({ ...d, category: '' }); d.qty = Math.max(1, Math.round(d.qty)); drawAmt(); }
+    if (b.dataset.track && b.dataset.track !== d.track) { d.track = b.dataset.track; d.low_at = d.low_at == null ? null : defaultLow({ ...d, category: '' }); d.qty = d.track === 'serves' ? 3 : 1; if (item && item.track === d.track && !isOut(item)) d.qty = +item.qty; drawAmt(); }
     if (b.dataset.lv) setLv(+b.dataset.lv);
     if (b.dataset.n) { d.qty = Math.max(1, num(+d.qty + +b.dataset.n)); drawAmt(); q(`[data-n="${b.dataset.n}"]:not(:disabled)`)?.focus(); }
     if (b.dataset.x === 'close') dlg.close();
@@ -648,16 +656,16 @@ function sheet(src, item, fam) {
 
 // "Take out" when it's more than one, or something you pour.
 function takeSheet(i) {
-  const count = i.track === 'count', spare = !count && +i.qty > 1;
-  const opts = count ? [1, 2, 3, 4, 6, 12].filter(n => n < +i.qty).map(n => [n, 'Take ' + n]) : LEVELS.filter(([v]) => v < (i.level ?? 100));
-  dlg.innerHTML = `<div class="sheet"><div class="top" style="margin:0"><h1 style="font-size:22px">${esc(i.emoji)} ${esc(i.name)}</h1><button class="btn plain sm" data-k="x">Cancel</button></div><p class="sub">${esc(amountText(i))} now. ${count ? 'How many did you take?' : 'How much is left after you used it?'}</p>
+  const count = i.track === 'count', serves = i.track === 'serves', spare = i.track === 'level' && +i.qty > 1;
+  const opts = count ? [1, 2, 3, 4, 6, 12].filter(n => n < +i.qty).map(n => [n, 'Take ' + n]) : serves ? SERVES.filter(([v]) => feeds(v) < feeds(+i.qty)) : LEVELS.filter(([v]) => v < (i.level ?? 100));
+  dlg.innerHTML = `<div class="sheet"><div class="top" style="margin:0"><h1 style="font-size:22px">${esc(i.emoji)} ${esc(i.name)}</h1><button class="btn plain sm" data-k="x">Cancel</button></div><p class="sub">${esc(amountText(i))} now. ${count ? 'How many did you take?' : serves ? opts.length ? 'About how many people is the rest enough for?' : '' : 'How much is left after you used it?'}</p>
     <div class="chips">${opts.map(([v, t]) => `<button class="chip" data-k="n" data-v="${v}">${t}</button>`).join('')}</div>
     ${spare ? `<button class="btn soft wide" style="margin-top:16px" data-k="one">Took a whole unopened one</button>` : ''}
     <button class="btn wide" style="margin-top:12px" data-k="all">${count ? `Take all ${num(i.qty)}` : spare ? 'Finished the open one' : 'Finished it'}</button></div>`;
   dlg.onclick = e => {
     if (e.target === dlg) return dlg.close();
     const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; dlg.close();
-    if (k === 'n') count ? adjust(i, -b.dataset.v) : patch(i, { level: +b.dataset.v }, `${i.name}: ${levelWord(+b.dataset.v).toLowerCase()}`);
+    if (k === 'n') count ? adjust(i, -b.dataset.v) : serves ? patch(i, { qty: +b.dataset.v }, `${i.name}: ${amountText({ ...i, qty: +b.dataset.v }).toLowerCase()}`) : patch(i, { level: +b.dataset.v }, `${i.name}: ${levelWord(+b.dataset.v).toLowerCase()}`);
     if (k === 'one') adjust(i, -1);
     if (k === 'all') finished(i);
   };

@@ -144,3 +144,7 @@ insert into public.home_places (id, site, name, kind, sort, parent) values
   ('ww-fridge-freezer',     'West Warren', 'Freezer part', 'freezer', 61, 'ww-fridge'),
   ('milton-fridge-freezer', 'Milton',      'Freezer part', 'freezer', 91, 'milton-fridge')
 on conflict (id) do nothing;
+
+-- ── "Feeds how many people": qty is roughly how many people it's enough for ──
+alter table public.home_items drop constraint if exists home_items_track_check;
+alter table public.home_items add constraint home_items_track_check check (track in ('level', 'count', 'serves'));
