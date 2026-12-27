@@ -58,7 +58,6 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 nav button{flex:1;padding:6px 0;font-size:12px;font-weight:700;color:var(--ink2);min-height:52px}
 nav button span{display:block;font-size:21px;line-height:1.25;filter:grayscale(1);opacity:.7}
 nav button[aria-current=page]{color:var(--pri-d)}nav button[aria-current=page] span{filter:none;opacity:1}
-.fab{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(86px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 8px 18px rgba(14,140,125,.28)}
 .foot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:var(--card);padding:12px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(27,36,64,.08);z-index:5;display:flex;gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:9px 13px;min-height:44px;font-size:14.5px;font-weight:600}
@@ -83,6 +82,21 @@ details summary{cursor:pointer;font-weight:700;color:var(--pri-d);padding:14px 0
 .err{color:var(--red);font-weight:600;font-size:14px}
 .bar{height:8px;background:var(--hi);border-radius:9px;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--pri)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.act2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.act2 .btn{padding:16px 10px;min-height:60px;font-size:17px;border-radius:20px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:12px 6px;min-height:92px;font-weight:650;font-size:14px;line-height:1.25}
+.tile span{display:block;font-size:28px;line-height:1.3}.tile small{display:block;color:var(--pri-d);font-weight:700;font-size:12px}
+.spots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.spot{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:14px;text-align:left;min-height:84px;display:flex;gap:10px;align-items:center}
+.spot>span:last-child{min-width:0;overflow-wrap:anywhere}
+.site{font-size:19px;color:var(--ink);margin-top:24px}
+.back{color:var(--pri-d);font-weight:700;padding:10px 10px 10px 0;margin-top:-10px;min-height:44px}
+.dest{position:sticky;top:0;z-index:4;background:var(--bg);margin:0 -16px;padding:10px 16px}
+.k-fridge{--c:#2563C9;--cl:#E3EDFD}.k-freezer{--c:#6D3FC9;--cl:#EEE7FD}.k-pantry{--c:#935A00;--cl:#FFF0D6}
+.dest .chip{color:var(--c);border-color:var(--cl);background:var(--card)}
+.dest .chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.line.on{background:var(--cl)}.line.on .mt{color:var(--c);font-weight:700}
 </style>
 </head>
 <body>
@@ -99,42 +113,61 @@ let recovering = hash.get('type') === 'recovery' && hash.has('access_token'), li
 const sb = supabase.createClient('https://djncsbgmqmmjhblwvhto.supabase.co', 'sb_publishable_jwfZRZH5dpK0OnG6ilFnhA_G0Nt-Zeo');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const PLACES = { fridge: { title: 'Fridge', emoji: '🥛' }, freezer: { title: 'Freezer', emoji: '❄️' } };
-const CATS = ['Drinks', 'Dairy & eggs', 'Meat & fish', 'Fruit & veg', 'Leftovers & meals', 'Sauces & spreads', 'Bread & baking', 'Frozen treats', 'Other'];
+const KINDS = { fridge: '🥛', freezer: '❄️', pantry: '🥫' };
+const CATS = ['Drinks', 'Dairy & eggs', 'Meat & fish', 'Fruit & veg', 'Leftovers & meals', 'Bread & baking', 'Rice, pasta & grains', 'Cans & jars', 'Sauces & spreads', 'Oils & spices', 'Snacks & treats', 'Other'];
 
-// Common things, so the first audit is mostly tapping. "L" = say how much is left, "C" = count.
-const COMMON = {
-  fridge: {
-    'Drinks': 'Milk|🥛|L|carton,Orange juice|🍊|L|carton,Apple juice|🧃|L|bottle,Soda|🥤|C|can,Bottled water|💧|C|bottle,Iced tea|🍹|L|bottle,Almond milk|🥛|L|carton',
-    'Dairy & eggs': 'Eggs|🥚|C|egg,Butter|🧈|C|stick,Margarine|🧈|L|tub,Shredded cheese|🧀|L|bag,Sliced cheese|🧀|C|slice,Yogurt|🥣|C|cup,Cream cheese|🧀|L|tub,Sour cream|🥣|L|tub,Coffee creamer|☕|L|bottle,Heavy cream|🥛|L|carton',
-    'Meat & fish': 'Chicken|🍗|C|pack,Ground beef|🥩|C|pack,Deli meat|🥪|L|pack,Bacon|🥓|C|pack,Sausage|🌭|C|pack,Hot dogs|🌭|C|pack,Fish|🐟|C|pack',
-    'Fruit & veg': 'Apples|🍎|C|apple,Oranges|🍊|C|orange,Grapes|🍇|L|bag,Strawberries|🍓|L|box,Blueberries|🫐|L|box,Lemons|🍋|C|lemon,Lettuce|🥬|L|bag,Spinach|🥬|L|bag,Tomatoes|🍅|C|tomato,Bell peppers|🫑|C|pepper,Hot peppers|🌶️|L|bag,Carrots|🥕|L|bag,Cucumber|🥒|C|cucumber,Broccoli|🥦|C|head,Onions|🧅|C|onion',
-    'Leftovers & meals': 'Rice|🍚|L|container,Stew|🍲|L|container,Soup|🥣|L|container,Pasta|🍝|L|container,Leftovers|🥡|L|container,Pizza|🍕|C|slice',
-    'Sauces & spreads': 'Ketchup|🍅|L|bottle,Mayonnaise|🥪|L|jar,Mustard|🌭|L|bottle,Jam|🍓|L|jar,Salad dressing|🥗|L|bottle,Hot sauce|🌶️|L|bottle,Soy sauce|🍶|L|bottle,Salsa|🫙|L|jar,Pickles|🥒|L|jar,Maple syrup|🍁|L|bottle',
-    'Bread & baking': 'Bread|🍞|L|loaf,Tortillas|🫓|C|tortilla,Bagels|🥯|C|bagel'
-  },
-  freezer: {
-    'Meat & fish': 'Chicken breast|🍗|C|pack,Chicken thighs|🍗|C|pack,Whole chicken|🐔|C|chicken,Chicken wings|🍗|C|pack,Ground beef|🥩|C|pack,Beef|🥩|C|pack,Goat meat|🍖|C|pack,Turkey|🦃|C|pack,Fish|🐟|C|pack,Shrimp|🦐|L|bag,Sausage|🌭|C|pack',
-    'Fruit & veg': 'Mixed vegetables|🥕|L|bag,Peas|🫛|L|bag,Corn|🌽|L|bag,Broccoli|🥦|L|bag,Spinach|🥬|L|bag,Frozen berries|🫐|L|bag,Plantain|🍌|L|bag,Blended pepper|🌶️|C|container',
-    'Leftovers & meals': 'Pizza|🍕|C|pizza,Chicken nuggets|🍗|L|bag,French fries|🍟|L|bag,Waffles|🧇|C|waffle,Stew|🍲|C|container,Soup|🥣|C|container,Rice|🍚|C|container,Frozen dinner|🍱|C|meal,Meat pies|🥟|C|pie',
-    'Bread & baking': 'Bread|🍞|C|loaf,Dough|🥐|C|pack,Buns|🍔|C|pack',
-    'Frozen treats': 'Ice cream|🍨|L|tub,Popsicles|🍡|C|popsicle,Ice|🧊|L|bag'
-  }
-};
-const LIB = {};
-for (const p in COMMON) LIB[p] = Object.entries(COMMON[p]).flatMap(([category, s]) => s.split(',').map(x => {
-  const [name, emoji, t, unit] = x.split('|');
-  return { name, emoji, category, unit, track: t === 'L' ? 'level' : 'count' };
-}));
+// The quick-pick tiles: [tile, emoji, group, where it usually lives, kinds].
+// Each kind: button~full name | emoji | L = how much is left, C = count | unit | size:number;...
+const FAMS = [
+  ['Bread', '🍞', 'Bread & baking', 'pantry fridge freezer', 'Sliced~Sliced bread|🍞|L|loaf,Homemade~Homemade bread|🍞|L|loaf,Rolls~Bread rolls|🥖|C|roll|6 pack:6;12 pack:12,Burger buns|🍔|C|bun|8 pack:8;12 pack:12,Hot dog buns|🌭|C|bun|8 pack:8;12 pack:12,Bagels|🥯|C|bagel|6 pack:6;12 pack:12,Tortillas|🫓|C|tortilla|8 pack:8;10 pack:10;20 pack:20'],
+  ['Eggs', '🥚', 'Dairy & eggs', 'fridge pantry', 'Eggs|🥚|C|egg|12 count:12;18 count:18;Bulk (60):60'],
+  ['Milk', '🥛', 'Drinks', 'fridge', 'Whole~Whole milk|🥛|L|carton,2%~2% milk|🥛|L|carton,1%~1% milk|🥛|L|carton,Skim~Skim milk|🥛|L|carton,Chocolate~Chocolate milk|🥛|L|carton,Almond~Almond milk|🥛|L|carton,Oat~Oat milk|🥛|L|carton,Lactose-free~Lactose-free milk|🥛|L|carton'],
+  ['Juice', '🍊', 'Drinks', 'fridge pantry', 'Orange~Orange juice|🍊|L|carton,Apple~Apple juice|🍎|L|bottle,Cranberry~Cranberry juice|🍒|L|bottle,Grape~Grape juice|🍇|L|bottle,Fruit punch|🍹|L|bottle,Lemonade|🍋|L|bottle,Juice boxes|🧃|C|box|8 pack:8;10 pack:10;40 pack:40'],
+  ['Drinks', '🥤', 'Drinks', 'fridge pantry', 'Bottled water|💧|C|bottle|24 pack:24;40 pack:40,Soda cans|🥤|C|can|6 pack:6;12 pack:12;24 pack:24,Soda bottle|🥤|L|bottle,Iced tea|🍹|L|bottle,Sports drink|🥤|C|bottle|8 pack:8;12 pack:12,Malt drink|🍾|C|bottle|6 pack:6;24 pack:24'],
+  ['Fruit', '🍎', 'Fruit & veg', 'fridge pantry', 'Oranges|🍊|C|orange,Apples|🍎|C|apple,Bananas|🍌|C|banana,Grapes|🍇|L|bag,Strawberries|🍓|L|box,Blueberries|🫐|L|box,Clementines|🍊|C|clementine,Pears|🍐|C|pear,Mangoes|🥭|C|mango,Pineapple|🍍|C|pineapple,Watermelon|🍉|L|watermelon,Avocados|🥑|C|avocado,Lemons|🍋|C|lemon,Limes|🍋|C|lime'],
+  ['Frozen fruit', '🫐', 'Fruit & veg', 'freezer', 'Mixed berries~Frozen mixed berries|🫐|L|bag,Strawberries~Frozen strawberries|🍓|L|bag,Blueberries~Frozen blueberries|🫐|L|bag,Mango~Frozen mango|🥭|L|bag,Bananas~Frozen bananas|🍌|C|banana'],
+  ['Vegetables', '🥕', 'Fruit & veg', 'fridge pantry', 'Tomatoes|🍅|C|tomato,Onions|🧅|C|onion,Bell peppers|🫑|C|pepper,Hot peppers|🌶️|L|bag,Carrots|🥕|L|bag,Lettuce|🥬|L|bag,Spinach|🥬|L|bag,Broccoli|🥦|C|head,Cucumbers|🥒|C|cucumber,Celery|🥬|L|bunch,Potatoes|🥔|L|bag,Sweet potatoes|🍠|C|sweet potato,Yam|🍠|C|yam,Plantains|🍌|C|plantain,Garlic|🧄|C|head,Ginger|🫚|L|bag,Mushrooms|🍄|L|box'],
+  ['Frozen veg', '🥦', 'Fruit & veg', 'freezer', 'Mixed veg‚ home bagged~Mixed vegetables (home bagged)|🥕|C|bag,Mixed veg‚ store bought~Mixed vegetables (store bought)|🥕|C|bag,Tomatoes‚ bagged~Bagged frozen tomatoes|🍅|C|bag,Squash‚ bagged~Bagged frozen squash|🎃|C|bag,Peas~Frozen peas|🫛|L|bag,Corn~Frozen corn|🌽|L|bag,Broccoli~Frozen broccoli|🥦|L|bag,Spinach~Frozen spinach|🥬|L|bag,Green beans~Frozen green beans|🫛|L|bag,Plantain~Frozen plantain|🍌|L|bag,Blended pepper|🌶️|C|container,French fries|🍟|L|bag'],
+  ['Chicken', '🍗', 'Meat & fish', 'fridge freezer', 'Breast~Chicken breast|🍗|C|pack,Thighs~Chicken thighs|🍗|C|pack,Drumsticks~Chicken drumsticks|🍗|C|pack,Wings~Chicken wings|🍗|C|pack,Whole~Whole chicken|🐔|C|chicken,Nuggets~Chicken nuggets|🍗|L|bag'],
+  ['Meat', '🥩', 'Meat & fish', 'fridge freezer', 'Ground beef|🥩|C|pack,Steak|🥩|C|pack,Stew beef|🥩|C|pack,Goat meat|🍖|C|pack,Lamb|🍖|C|pack,Pork|🥓|C|pack,Turkey|🦃|C|pack,Ground turkey|🦃|C|pack,Bacon|🥓|C|pack,Sausage|🌭|C|pack,Hot dogs|🌭|C|pack,Deli meat|🥪|L|pack'],
+  ['Fish', '🐟', 'Meat & fish', 'fridge freezer', 'Salmon|🐟|C|pack,Tilapia|🐟|C|pack,Mackerel|🐟|C|pack,Cod|🐟|C|pack,Shrimp|🦐|L|bag,Fish sticks|🐟|L|box'],
+  ['Cheese & butter', '🧀', 'Dairy & eggs', 'fridge freezer', 'Shredded cheese|🧀|L|bag,Sliced cheese|🧀|C|slice,Block cheese|🧀|L|block,Cheese sticks|🧀|C|stick|12 pack:12;24 pack:24,Butter|🧈|C|stick|4 sticks:4;8 sticks:8,Margarine|🧈|L|tub,Cream cheese|🧀|L|tub'],
+  ['Yogurt & cream', '🥣', 'Dairy & eggs', 'fridge', 'Yogurt cups|🥣|C|cup|4 pack:4;12 pack:12,Yogurt tub|🥣|L|tub,Sour cream|🥣|L|tub,Heavy cream|🥛|L|carton,Coffee creamer|☕|L|bottle'],
+  ['Cooked food', '🍲', 'Leftovers & meals', 'fridge freezer', 'Rice~Cooked rice|🍚|L|container,Jollof rice|🍚|L|container,Stew|🍲|L|container,Soup|🥣|L|container,Pasta~Cooked pasta|🍝|L|container,Beans~Cooked beans|🫘|L|container,Pizza|🍕|C|slice,Leftovers|🥡|L|container'],
+  ['Frozen meals', '🍕', 'Leftovers & meals', 'freezer', 'Pizza~Frozen pizza|🍕|C|pizza,Dinners~Frozen dinners|🍱|C|meal,Waffles|🧇|C|waffle|10 pack:10;24 pack:24;60 pack:60,Pancakes|🥞|C|pancake,Meat pies|🥟|C|pie,Burritos|🌯|C|burrito'],
+  ['Ice cream & ice', '🍨', 'Snacks & treats', 'freezer', 'Ice cream|🍨|L|tub,Popsicles|🍡|C|popsicle|12 pack:12;24 pack:24,Ice|🧊|L|bag'],
+  ['Rice & grains', '🍚', 'Rice, pasta & grains', 'pantry', 'White rice|🍚|L|bag,Jasmine rice|🍚|L|bag,Basmati rice|🍚|L|bag,Parboiled rice|🍚|L|bag,Brown rice|🍚|L|bag,Oats|🥣|L|box,Garri|🥣|L|bag,Pounded yam flour|🥣|L|bag,Semolina|🥣|L|bag,Quinoa|🥣|L|bag'],
+  ['Pasta', '🍝', 'Rice, pasta & grains', 'pantry', 'Spaghetti|🍝|C|box,Macaroni|🍝|C|box,Penne|🍝|C|box,Mac and cheese|🧀|C|box,Ramen noodles|🍜|C|pack|12 pack:12;24 pack:24'],
+  ['Cereal', '🥣', 'Rice, pasta & grains', 'pantry', 'Cereal|🥣|L|box,Granola|🥣|L|bag,Instant oatmeal|🥣|C|packet|10 pack:10;20 pack:20,Pancake mix|🥞|L|box'],
+  ['Beans', '🫘', 'Rice, pasta & grains', 'pantry', 'Dry beans|🫘|L|bag,Black-eyed peas|🫘|L|bag,Lentils|🫘|L|bag,Canned beans|🥫|C|can'],
+  ['Cans', '🥫', 'Cans & jars', 'pantry', 'Canned tomatoes|🥫|C|can,Tomato paste|🥫|C|can,Canned corn|🌽|C|can,Canned vegetables|🥫|C|can,Tuna|🐟|C|can,Sardines|🐟|C|can,Canned soup|🥣|C|can,Canned fruit|🍑|C|can,Coconut milk|🥥|C|can,Pasta sauce|🍝|C|jar'],
+  ['Baking', '🧁', 'Bread & baking', 'pantry', 'Flour|🌾|L|bag,Sugar|🍚|L|bag,Brown sugar|🍚|L|bag,Baking powder|🧁|L|can,Yeast|🧁|C|packet,Cake mix|🍰|C|box,Chocolate chips|🍫|L|bag,Cornmeal|🌽|L|bag'],
+  ['Oil & spices', '🧂', 'Oils & spices', 'pantry', 'Vegetable oil|🫗|L|bottle,Olive oil|🫒|L|bottle,Palm oil|🫗|L|bottle,Salt|🧂|L|container,Black pepper|🧂|L|bottle,Curry powder|🧂|L|bottle,Thyme|🌿|L|bottle,Seasoning cubes|🧂|C|cube,Vinegar|🫗|L|bottle'],
+  ['Sauces & spreads', '🍯', 'Sauces & spreads', 'fridge pantry', 'Ketchup|🍅|L|bottle,Mayonnaise|🥪|L|jar,Mustard|🌭|L|bottle,Peanut butter|🥜|L|jar,Jam|🍓|L|jar,Honey|🍯|L|bottle,Syrup|🍁|L|bottle,Salad dressing|🥗|L|bottle,Hot sauce|🌶️|L|bottle,Soy sauce|🍶|L|bottle,BBQ sauce|🍖|L|bottle,Salsa|🫙|L|jar,Pickles|🥒|L|jar'],
+  ['Snacks', '🍿', 'Snacks & treats', 'pantry', 'Chips|🥔|L|bag,Chip packs|🥔|C|pack|18 pack:18;40 pack:40,Crackers|🍘|L|box,Cookies|🍪|L|pack,Popcorn|🍿|C|bag,Granola bars|🍫|C|bar|6 pack:6;12 pack:12;48 pack:48,Nuts|🥜|L|jar,Fruit snacks|🍬|C|pack'],
+  ['Tea & coffee', '☕', 'Drinks', 'pantry', 'Ground coffee|☕|L|bag,Instant coffee|☕|L|jar,Coffee pods|☕|C|pod|12 pack:12;72 pack:72,Tea bags|🍵|C|bag|20 count:20;100 count:100,Hot chocolate|☕|L|can,Powdered milk|🥛|L|can']
+].map(([name, emoji, category, where, kinds]) => {
+  const f = { name, emoji, category, where: where.split(' ') };
+  f.kinds = kinds.split(',').map(x => {
+    const [n, e, t, unit, sz] = x.replace(/‚/g, ',').split('|'), [label, full] = n.split('~');
+    return { name: full || label, label, emoji: e, category, unit, track: t === 'L' ? 'level' : 'count', sizes: sz ? sz.split(';').map(z => { const k = z.lastIndexOf(':'); return [z.slice(0, k), +z.slice(k + 1)]; }) : [] };
+  });
+  return f;
+});
+const LIB = FAMS.flatMap(f => f.kinds);
+const libOf = n => LIB.find(l => l.name.toLowerCase() === n.trim().toLowerCase());
 
-const S = { user: null, items: [], audits: [], view: 'fridge', audit: null, find: '' };
+// view: 'places' | 'buy' | a place id. mode: 'take' | 'put' while inside a place.
+const S = { user: null, places: [], items: [], audits: [], view: 'places', mode: null, audit: null, find: '', rc: null };
+const placeOf = id => S.places.find(p => p.id === id) || { id, site: '', name: 'Unknown', kind: 'pantry' };
+const placeName = id => { const p = placeOf(id); return `${p.site} · ${p.name}`; };
+const sites = () => [...new Set(S.places.map(p => p.site))];
 
 /* ---------- amounts ---------- */
 const num = n => +(+n).toFixed(2);
 const total = i => i.track === 'level' ? (+i.qty > 0 ? +i.qty - 1 + (i.level ?? 100) / 100 : 0) : +i.qty;
 const isOut = i => total(i) <= 0;
-const isLow = i => i.low_at != null && total(i) <= +i.low_at;
-const plural = (n, u) => !u ? `${num(n)}` : n == 1 ? `1 ${u}` : `${num(n)} ` + (/(s|x|ch|sh)$/.test(u) ? u + 'es' : /[^aeiou]y$/.test(u) ? u.slice(0, -1) + 'ies' : u === 'loaf' ? 'loaves' : u === 'tomato' ? 'tomatoes' : u + 's');
+const plural = (n, u) => !u ? `${num(n)}` : n == 1 ? `1 ${u}` : `${num(n)} ` + (/(s|x|ch|sh)$/.test(u) ? u + 'es' : /[^aeiou]y$/.test(u) ? u.slice(0, -1) + 'ies' : u === 'loaf' ? 'loaves' : /^(tomato|mango)$/.test(u) ? u + 'es' : u + 's');
 function levelWord(v) {
   if (v >= 95) return 'Full';
   if (v >= 83) return 'Almost full';
@@ -177,12 +210,13 @@ function toast(msg, undo) {
 const failed = e => { console.error(e); toast(navigator.onLine === false ? "You're offline. That didn't save." : "That didn't save. Please try again."); };
 
 async function load() {
-  const [a, b] = await Promise.all([
+  const [a, b, c] = await Promise.all([
     sb.from('home_items').select('*').order('name'),
-    sb.from('home_audits').select('*').order('started_at', { ascending: false }).limit(50)
+    sb.from('home_audits').select('*').order('started_at', { ascending: false }).limit(100),
+    sb.from('home_places').select('*').order('sort')
   ]);
-  if (a.error || b.error) throw a.error || b.error;
-  S.items = a.data; S.audits = b.data;
+  if (a.error || b.error || c.error) throw a.error || b.error || c.error;
+  S.items = a.data; S.audits = b.data; S.places = c.data;
 }
 // Saves run one after another so quick taps land in order.
 let chain = Promise.resolve();
@@ -203,6 +237,21 @@ async function patch(item, changes, undoMsg) {
   } catch (e) { failed(e); await load().catch(() => {}); render(); return false; }
   finally { pending--; }
 }
+// Add or take an amount. The database does the sum, so two people can use one fridge at once.
+async function adjust(item, by, msg, quiet) {
+  item.qty = Math.max(0, num(+item.qty + by)); render(); pending++;
+  try {
+    const was = await queue(async () => {
+      const { data, error } = await sb.rpc('home_adjust', { p_item: item.id, p_by: by, p_audit: mark(item.place).last_audit_id || null });
+      if (error) throw error; if (!data.length) throw new Error('missing');
+      return data[0];
+    });
+    if (pending === 1) Object.assign(item, was);
+    if (!quiet) toast(msg || `${item.name}: ${amountText(item).toLowerCase()}`, () => adjust(item, -by, null, true));
+    return true;
+  } catch (e) { failed(e); await load().catch(() => {}); return false; }
+  finally { pending--; render(); }
+}
 async function add(row) {
   try {
     const { data, error } = await sb.from('home_items').insert(row).select().single();
@@ -214,8 +263,9 @@ const mark = p => { const a = S.audit && S.audit.place === p ? S.audit : null; r
 
 function finished(i) {
   if (i.track === 'level' && +i.qty > 1) return patch(i, { qty: num(+i.qty - 1), level: 100, ...mark(i.place) }, `Opened the next ${i.unit || 'one'} of ${i.name}`);
-  return patch(i, { qty: 0, level: null, ...mark(i.place) }, `${i.name}: none left`);
+  return gone(i);
 }
+const gone = i => patch(i, { qty: 0, level: null, ...mark(i.place) }, `${i.name}: none left`);
 
 /* ---------- screens ---------- */
 function gauge(i) {
@@ -231,82 +281,258 @@ function itemRow(i) {
 }
 const group = (title, list, fn = itemRow) => list.length ? `<h2>${esc(title)}</h2><div class="card">${list.map(fn).join('')}</div>` : '';
 
+function placesScreen() {
+  const q = S.find.trim().toLowerCase();
+  let h = `<div class="top" style="margin-bottom:10px"><div><h1>Which one?</h1><span class="sub">Tap the fridge, freezer or pantry you're at</span></div></div><input id="find" type="search" placeholder="Or find a food anywhere" aria-label="Find a food anywhere" value="${esc(S.find)}" autocomplete="off" enterkeyhint="search">`;
+  if (q) {
+    const hits = S.items.filter(i => !isOut(i) && i.name.toLowerCase().includes(q)).sort(byName);
+    return h + (hits.length ? `<div class="card" style="margin-top:14px">${hits.map(i => `<div class="row"><button class="open" data-act="go" data-v="${esc(i.place)}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${esc(amountText(i))} · ${esc(placeName(i.place))}</span></span></button></div>`).join('')}</div>` : `<div class="card empty" style="margin-top:14px"><b>No “${esc(S.find.trim())}” anywhere</b></div>`);
+  }
+  h += S.rc ? `<div class="banner" style="margin-top:14px"><div><b>Receipt not finished</b><span class="sub">${S.rc.lines.length} left to sort</span></div><button class="btn sm" data-act="rcopen">Continue</button></div>` : '<button class="btn soft wide" data-act="scan" style="margin-top:12px">🧾 Scan a grocery receipt</button>';
+  for (const s of sites()) h += `<h2 class="site">${esc(s)}</h2><div class="spots">${S.places.filter(p => p.site === s).map(p => {
+    const n = S.items.filter(i => i.place === p.id && !isOut(i)).length;
+    return `<button class="spot" data-act="go" data-v="${esc(p.id)}"><span class="em">${KINDS[p.kind]}</span><span><span class="nm">${esc(p.name)}</span><span class="mt">${openAudit(p.id) ? 'Audit in progress' : n ? `${n} item${n === 1 ? '' : 's'}` : 'Nothing yet'}</span></span></button>`;
+  }).join('')}</div>`;
+  return h + '<p style="text-align:center;margin-top:26px"><button class="sub" data-act="rename" style="padding:12px">Rename places</button><button class="sub" data-act="out" style="padding:12px">Sign out</button></p>';
+}
+const backBtn = (act, t) => `<button class="back" data-act="${act}">‹ ${esc(t)}</button>`;
+
 function placeScreen(p) {
-  const P = PLACES[p], items = S.items.filter(i => i.place === p).sort(byName), open = openAudit(p), last = lastAudit(p);
+  const P = placeOf(p), items = S.items.filter(i => i.place === p).sort(byName), open = openAudit(p), last = lastAudit(p);
   const here = items.filter(i => !isOut(i)), out = items.filter(isOut), use = here.filter(soon).sort((a, b) => a.best_by < b.best_by ? -1 : 1);
-  let h = `<div class="top"><div><h1>${P.title}</h1><span class="sub">${here.length} item${here.length === 1 ? '' : 's'}${last ? ` · audited ${ago(last.finished_at)}` : ''}</span></div>${items.length && !open ? '<button class="btn soft sm" data-act="audit">Full audit</button>' : ''}</div>`;
+  let h = `${backBtn('home', 'All places')}<div class="top"><div><h1>${esc(P.name)}</h1><span class="sub">${esc(P.site)} · ${here.length} item${here.length === 1 ? '' : 's'}${last ? ` · audited ${ago(last.finished_at)}` : ''}</span></div>${items.length && !open ? '<button class="btn soft sm" data-act="audit">Full audit</button>' : ''}</div>`;
   if (open) h += `<div class="banner"><div><b>Audit in progress</b><span class="sub">${items.filter(i => i.last_audit_id === open.id).length} checked so far</span></div><button class="btn sm" data-act="audit">Continue</button></div>`;
-  if (!items.length && !open) return h + `<div class="card empty"><div class="big">${P.emoji}</div><b>Nothing recorded yet</b><p>Open the ${p} and go through it once. Common foods are ready to tap, and anything else you can type in.</p><button class="btn" data-act="audit">Start the full audit</button></div>`;
+  if (here.length) h += '<div class="act2"><button class="btn" data-act="take">− Take out</button><button class="btn soft" data-act="put">+ Put in</button></div>';
+  else if (!open) h += `<div class="card empty"><div class="big">${KINDS[P.kind]}</div><b>${items.length ? 'Nothing left in here' : 'Nothing recorded yet'}</b><p>Go through it once and tap what you see. It takes a few minutes.</p><button class="btn" data-act="audit">Start the full audit</button><p style="margin:12px 0 0"><button class="btn soft" data-act="put">Just put something in</button></p></div>`;
   h += group('Use these soon', use);
-  for (const c of CATS) h += group(c, here.filter(i => i.category === c && !use.includes(i)));
-  h += group('Other', here.filter(i => !CATS.includes(i.category) && !use.includes(i)));
-  h += group('None left', out);
+  for (const c of CATS) h += group(c, here.filter(i => (CATS.includes(i.category) ? i.category : 'Other') === c && !use.includes(i)));
+  return h + group('None left', out);
+}
+
+function takeScreen(p) {
+  const q = S.find.trim().toLowerCase(), here = S.items.filter(i => i.place === p && !isOut(i)).sort(byName), list = here.filter(i => i.name.toLowerCase().includes(q));
+  let h = `<div class="top"><div><h1>Take out</h1><span class="sub">${esc(placeName(p))}</span></div><button class="btn plain sm" data-act="done">Done</button></div>`;
+  if (here.length > 6) h += `<input id="find" type="search" placeholder="Find it" aria-label="Find it" value="${esc(S.find)}" autocomplete="off" style="margin-bottom:12px">`;
+  if (!list.length) return h + `<div class="card empty"><b>${here.length ? 'Not in here' : 'Nothing left in here'}</b></div>`;
+  return h + `<div class="card">${list.map(i => `<div class="row"><button class="open" data-act="takemore" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${[esc(amountText(i)), bestBy(i)].filter(Boolean).join(' · ')}</span></span></button>${i.track === 'count' ? `<button class="btn plain sm" data-act="takemore" data-id="${i.id}" aria-label="Take more than one ${esc(i.name)}">More</button><button class="btn sm" data-act="take1" data-id="${i.id}" aria-label="Take 1 ${esc(i.name)}">Take 1</button>` : `<button class="btn sm" data-act="takemore" data-id="${i.id}" aria-label="Use some ${esc(i.name)}">Use some</button>`}</div>`).join('')}</div>`;
+}
+
+// One home can have the same food in two fridges, so low means low across that home.
+function buyList() {
+  const g = {};
+  for (const i of S.items) (g[placeOf(i.place).site + '|' + i.name.toLowerCase()] ??= []).push(i);
+  return Object.values(g).filter(l => { const t = l.reduce((s, i) => s + total(i), 0); return l.some(i => i.low_at != null && t <= +i.low_at); })
+    .map(l => ({ i: l.find(x => !isOut(x)) || l[0], site: placeOf(l[0].place).site })).sort((a, b) => byName(a.i, b.i));
+}
+function buyScreen() {
+  const list = buyList();
+  let h = `<div class="top"><div><h1>To buy</h1><span class="sub">Anything finished or running low</span></div>${list.length ? '<button class="btn soft sm" data-act="share">Share list</button>' : ''}</div>`;
+  if (!list.length) return h + `<div class="card empty"><div class="big">🛒</div><b>Nothing to buy</b><p style="margin-bottom:0">When something runs low or finishes, it shows up here.</p></div>`;
+  for (const s of sites()) h += group(s, list.filter(x => x.site === s), ({ i }) => `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${esc(amountText(i))} · ${esc(placeOf(i.place).name)}</span></span></button><button class="btn soft sm" data-act="bought" data-id="${i.id}">Bought</button></div>`);
   return h;
 }
 
-function buyScreen() {
-  const list = S.items.filter(isLow).sort(byName);
-  let h = `<div class="top"><div><h1>To buy</h1><span class="sub">Anything finished or running low</span></div>${list.length ? '<button class="btn soft sm" data-act="share">Share list</button>' : ''}</div>`;
-  if (!list.length) return h + `<div class="card empty"><div class="big">🛒</div><b>Nothing to buy</b><p style="margin-bottom:0">When something runs low or finishes, it shows up here.</p></div>`;
-  return h + '<div class="card">' + list.map(i => `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${esc(amountText(i))} · ${PLACES[i.place].title}</span></span></button><button class="btn soft sm" data-act="bought" data-id="${i.id}">Bought</button></div>`).join('') + '</div>';
+// The tiles used by both the audit and Put in.
+function picker(p, a) {
+  const items = S.items.filter(i => i.place === p), q = S.find.trim().toLowerCase(), kind = placeOf(p).kind;
+  const ok = l => a && items.some(i => i.last_audit_id === a.id && i.name.toLowerCase() === l.name.toLowerCase());
+  let h = `<input id="find" type="search" placeholder="Type a food, or tap one below" aria-label="Find or add a food" value="${esc(S.find)}" autocomplete="off" enterkeyhint="done">`;
+  if (q) {
+    const hits = LIB.filter(l => l.name.toLowerCase().includes(q)).slice(0, 14);
+    return h + `<div class="chips" style="margin-top:12px">${hits.map(l => `<button class="chip ${ok(l) ? 'done' : ''}" data-act="lib" data-name="${esc(l.name)}">${l.emoji} ${esc(l.name)}${ok(l) ? ' ✓' : ''}</button>`).join('')}${libOf(q) ? '' : `<button class="chip" data-act="custom">+ Add “${esc(S.find.trim())}”</button>`}</div>`;
+  }
+  return h + `<div class="tiles" style="margin-top:14px">${FAMS.filter(f => f.where.includes(kind)).map(f => { const n = f.kinds.filter(ok).length; return `<button class="tile" data-act="fam" data-name="${esc(f.name)}"><span>${f.emoji}</span>${esc(f.name)}${n ? `<small>✓ ${n} added</small>` : ''}</button>`; }).join('')}<button class="tile" data-act="other"><span>➕</span>Something else</button></div>`;
+}
+function putScreen(p) {
+  return `<div class="top"><div><h1>Put in</h1><span class="sub">${esc(placeName(p))}</span></div><button class="btn plain sm" data-act="done">Done</button></div>` + picker(p, null);
 }
 
 function auditScreen() {
   const a = S.audit, p = a.place, items = S.items.filter(i => i.place === p).sort(byName);
   const todo = items.filter(i => i.last_audit_id !== a.id && !isOut(i)), done = items.filter(i => i.last_audit_id === a.id);
-  const all = todo.length + done.length, q = S.find.trim().toLowerCase();
-  let h = `<div class="top"><div><h1>${PLACES[p].title} audit</h1><span class="sub">${done.length} checked${todo.length ? ` · ${todo.length} to go` : ''}</span></div><button class="btn plain sm" data-act="pause">Close</button></div>`;
+  const all = todo.length + done.length;
+  let h = `<div class="top"><div><h1>${esc(placeOf(p).name)} audit</h1><span class="sub">${esc(placeOf(p).site)} · ${done.length} checked${todo.length ? ` · ${todo.length} to go` : ''}</span></div><button class="btn plain sm" data-act="pause">Close</button></div>`;
   if (todo.length) h += `<div class="bar"><i style="width:${all ? done.length / all * 100 : 0}%"></i></div>`;
   h += group('Still there?', todo, i => `<div class="row"><button class="open" data-act="edit" data-id="${i.id}"><span class="em">${esc(i.emoji)}</span><span><span class="nm">${esc(i.name)}</span><span class="mt">${esc(amountText(i))}. Tap to change</span></span></button><button class="btn soft sm" data-act="same" data-id="${i.id}">Same</button><button class="btn plain sm" data-act="gone" data-id="${i.id}">Gone</button></div>`);
-  h += `<h2>${items.length ? 'Anything else in there?' : 'What do you see?'}</h2><input id="find" type="search" placeholder="Type a food, or tap one below" aria-label="Find or add a food" value="${esc(S.find)}" autocomplete="off" enterkeyhint="done">`;
-  const have = n => items.find(i => i.name.toLowerCase() === n.toLowerCase());
-  const chip = l => { const x = have(l.name), ok = x && x.last_audit_id === a.id; return `<button class="chip ${ok ? 'done' : ''}" data-act="lib" data-name="${esc(l.name)}">${l.emoji} ${esc(l.name)}${ok ? ' ✓' : ''}</button>`; };
-  if (q) {
-    const hits = LIB[p].filter(l => l.name.toLowerCase().includes(q));
-    h += `<div class="chips" style="margin-top:12px">${hits.map(chip).join('')}${LIB[p].some(l => l.name.toLowerCase() === q) ? '' : `<button class="chip" data-act="custom">+ Add “${esc(S.find.trim())}”</button>`}</div>`;
-  } else for (const c in COMMON[p]) h += `<h2>${esc(c)}</h2><div class="chips">${LIB[p].filter(l => l.category === c).map(chip).join('')}</div>`;
-  h += group(`Checked (${done.length})`, done);
-  return h;
+  h += `<h2>${items.length ? 'Anything else in there?' : 'What do you see?'}</h2>` + picker(p, a);
+  return h + group(`Checked (${done.length})`, done);
 }
 
 function render() {
   if (!S.user) return;
   const f = document.activeElement, find = f && f.id === 'find' ? f.selectionStart : null, y = scrollY;
-  if (S.audit) {
+  if (S.view === 'receipt' && S.rc) {
+    const n = S.rc.lines.filter(l => l.place).length;
+    $('#main').innerHTML = receiptScreen();
+    $('#chrome').innerHTML = `<div class="foot"><button class="btn wide" data-act="rcsave" ${n && !S.rc.saving ? '' : 'disabled'}>${S.rc.saving ? 'Putting away…' : n ? `Put away ${n} item${n === 1 ? '' : 's'}` : 'Tap items to put away'}</button></div>`;
+  } else if (S.audit) {
     $('#main').innerHTML = auditScreen();
     $('#chrome').innerHTML = '<div class="foot"><button class="btn wide" data-act="finish">Finish audit</button></div>';
   } else {
-    const n = S.items.filter(isLow).length;
-    $('#main').innerHTML = S.view === 'buy' ? buyScreen() : placeScreen(S.view);
-    if (S.view !== 'buy') $('#main').insertAdjacentHTML('beforeend', '<p style="text-align:center;margin-top:28px"><button class="sub" data-act="out" style="padding:12px">Sign out</button></p>');
-    $('#chrome').innerHTML = (S.view === 'buy' ? '' : '<button class="btn fab" data-act="new">+ Add item</button>') +
-      `<nav aria-label="Main">${[['fridge', '🥛', 'Fridge'], ['freezer', '❄️', 'Freezer'], ['buy', '🛒', n ? `To buy (${n})` : 'To buy']].map(([v, e, t]) => `<button data-act="tab" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</nav>`;
+    const n = buyList().length, v = S.view;
+    $('#main').innerHTML = v === 'buy' ? buyScreen() : v === 'places' ? placesScreen() : S.mode === 'take' ? takeScreen(v) : S.mode === 'put' ? putScreen(v) : placeScreen(v);
+    $('#chrome').innerHTML = `<nav aria-label="Main">${[['places', '🏠', 'Places'], ['buy', '🛒', n ? `To buy (${n})` : 'To buy']].map(([k, e, t]) => `<button data-act="tab" data-v="${k}" ${(k === 'buy') === (v === 'buy') ? 'aria-current="page"' : ''}><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</nav>`;
   }
   if (find != null && $('#find')) { $('#find').focus({ preventScroll: true }); $('#find').setSelectionRange(find, find); }
   scrollTo(0, y);
+}
+
+/* ---------- receipts ---------- */
+// Free text reading, done on the phone; the photo is never uploaded.
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+function loadReader() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((ok, no) => { const x = document.createElement('script'); x.src = TESS; x.onload = ok; x.onerror = () => { x.remove(); no(new Error('reader')); }; document.head.append(x); });
+}
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 1800 / img.naturalWidth, 4200 / img.naturalHeight), c = document.createElement('canvas');
+    c.width = img.naturalWidth * k; c.height = img.naturalHeight * k;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+    for (let i = 0; i < a.length; i += 4) a[i] = a[i + 1] = a[i + 2] = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2];
+    x.putImageData(d, 0, 0); return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+const SHORT = { mlk: 'milk', whl: 'whole', wht: 'white', chkn: 'chicken', chk: 'chicken', ckn: 'chicken', chix: 'chicken', brst: 'breast', thgh: 'thighs', thigh: 'thighs', drmstk: 'drumsticks', wng: 'wings', grnd: 'ground', gr: 'ground', bf: 'beef', oj: 'orange juice', orng: 'orange', jce: 'juice', jc: 'juice', brd: 'bread', bana: 'bananas', bnna: 'bananas', strwb: 'strawberries', strwbry: 'strawberries', strawb: 'strawberries', blubry: 'blueberries', blueb: 'blueberries', chs: 'cheese', chse: 'cheese', shrd: 'shredded', shred: 'shredded', slcd: 'sliced', slc: 'sliced', btr: 'butter', ygrt: 'yogurt', yog: 'yogurt', tom: 'tomatoes', pot: 'potatoes', veg: 'vegetables', vegs: 'vegetables', frz: 'frozen', frzn: 'frozen', fz: 'frozen', swt: 'sweet', crm: 'cream', pnut: 'peanut', onn: 'onions', pepr: 'peppers', ppr: 'pepper', lett: 'lettuce', brocc: 'broccoli', broc: 'broccoli', sausg: 'sausage', trky: 'turkey', shrmp: 'shrimp', salmn: 'salmon', spag: 'spaghetti', mac: 'macaroni', crckr: 'crackers', cooky: 'cookies', wtr: 'water', sgr: 'sugar', flr: 'flour', oliv: 'olive', mayo: 'mayonnaise', avo: 'avocados', grp: 'grapes', cuke: 'cucumbers' };
+const DROP = new Set(['gv', 'ks', 'org', 'organic', 'og', 'bnls', 'sknls', 'skls', 'lrg', 'lg', 'xl', 'med', 'sm', 'fresh', 'natural', 'ntrl', 'mb', 'mkt', 'store', 'brand', 'kirkland', 'gg', 'ss', 'f', 'e', 'n', 't', 'x', 'o', 'a', 'ea']);
+const stem = w => w.replace(/ies$/, 'y').replace(/(ch|sh|x|o)es$/, '$1').replace(/([^s])s$/, '$1');
+const words = t => t.toLowerCase().replace(/[^a-z0-9% ]/g, ' ').split(/\s+/).filter(Boolean).flatMap(w => (SHORT[w] || w).split(' '));
+const LIBW = LIB.map(l => ({ l, w: words(l.name.replace(/\(.*\)/, '')).map(stem) }));
+// "milk", "juice", "bread"… on their own still tell us the picture, group and how to track it.
+const LAST = {}; for (const { l, w } of LIBW) LAST[w[w.length - 1]] ??= l;
+function guess(text) {
+  const ws = words(text).filter(w => !DROP.has(w)), st = ws.map(stem);
+  let best = null, top = 0;
+  for (const { l, w } of LIBW) if (w.every(x => st.includes(x)) && w.length > top) { best = l; top = w.length; }
+  const name = ws.filter(w => !/^\d+(oz|lb|ct|pk|g|ml|l|z|gal|dz)?$/.test(w)).join(' ');
+  if (best) return { ...best, sure: true };
+  const near = [...st].reverse().map(w => LAST[w]).find(Boolean);
+  const nice = name ? name[0].toUpperCase() + name.slice(1) : text;
+  return near ? { name: nice, emoji: near.emoji, category: near.category, unit: near.unit, track: near.track } : { name: nice, emoji: '📦', category: 'Other', unit: '', track: 'count' };
+}
+const NOTFOOD = /\b(sub\s*-?total|total|tax|cash|change|visa|master\s*card|amex|discover|debit|credit|card|balance|tender|payment|approv\w*|auth|ref|account|acct|saved|savings|coupon|discount|deposit|dep|bag fee|thank|survey|items? sold|member\w*|receipt|register|cashier|store|manager|tel|phone|www|\.com|rewards?|points|price you pay|regular price|ebt|snap|void|refund|terminal|trans\w*)\b/i;
+function readReceipt(raw) {
+  const all = []; let multi = null;
+  const cents = x => Math.round(x * 100);
+  for (const line of raw) {
+    let t = line.replace(/[|_~*"“”]/g, ' ').replace(/\s+/g, ' ').trim();
+    // "2 @ 1.99" is how many of the item above or below. The prices say which.
+    const m = t.match(/^(\d{1,2})\s*(?:@|x|ea|at|for|©)\s*\$?(\d{1,3}[.,]\d{2})\b/i);
+    if (m && +m[1] > 0) {
+      const last = all[all.length - 1], each = +m[2].replace(',', '.');
+      if (last && !last.n && last.price != null && cents(last.price) === cents(each * m[1])) last.n = +m[1]; else multi = +m[1];
+      continue;
+    }
+    if (/\b(lb|1b|ib|kg)\s*[@©]/i.test(t) || /\d{1,2}[/-]\d{1,2}[/-]\d{2,4}/.test(t) || NOTFOOD.test(t)) continue;
+    const price = t.match(/(-?)\s*\$?\s*(\d{1,3})\s?[.,:]\s?(\d[\dlOo)])\d?\s*(-?)\s*\S{0,2}(?:\s\S{1,2})?$/);
+    if (price && (price[1] || price[4])) continue;  // money off
+    if (price) t = t.slice(0, price.index);
+    t = t.replace(/\b\d{5,}[A-Z]?\b/gi, ' ').replace(/\s+[A-Z]$/, '').replace(/^\W+|\W+$/g, '').replace(/\s+/g, ' ').trim();
+    if ((t.match(/[a-z]/gi) || []).length < 3) continue;
+    all.push({ raw: t, price: price ? parseFloat(price[2] + '.' + price[3].replace(/[Oo]/g, 0).replace(/[l)]/g, 1)) : null, n: multi }); multi = null;
+  }
+  // Lines with no readable price still count if we know the food. That drops the shop's name and address.
+  const list = all.some(l => l.price != null) ? all.filter(l => l.price != null || guess(l.raw).category !== 'Other') : all;
+  return list.map((l, id) => {
+    const g = guess(l.raw), n = l.n || 1;
+    const pack = l.raw.match(/(\d{1,3})\s*(ct|count|pk|pack)\b/i), doz = l.raw.match(/(\d{0,2})\s*(?:dz|doz|dozen)\b/i);
+    const each = g.track === 'level' ? 1 : pack ? +pack[1] : doz ? (+doz[1] || 1) * 12 : g.name === 'Eggs' ? 12 : 1;
+    return { id: Date.now() + '-' + id, raw: l.raw, name: g.name.slice(0, 80), emoji: g.emoji, category: g.category, unit: g.unit, track: g.track, qty: Math.max(1, n * each), place: null };
+  });
+}
+const keep = () => { try { S.rc ? localStorage.setItem('home-receipt', JSON.stringify({ ...S.rc, saving: false })) : localStorage.removeItem('home-receipt'); } catch {} };
+function scanReceipt() {
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true;
+  f.onchange = async () => {
+    const files = [...f.files]; if (!files.length) return;
+    let stop = false, worker;
+    dlg.innerHTML = '<div class="sheet"><h1 style="font-size:22px">Reading your receipt</h1><p class="sub" id="rs" role="status">Getting ready…</p><div class="bar"><i style="width:3%"></i></div><button class="btn plain wide" style="margin-top:16px" id="rx">Cancel</button></div>';
+    dlg.onclick = e => { if (e.target.id === 'rx') dlg.close(); };
+    dlg.addEventListener('close', () => { stop = true; worker && worker.terminate(); }, { once: true });
+    dlg.showModal();
+    const say = (t, w) => { if (stop) return; dlg.querySelector('#rs').textContent = t; dlg.querySelector('.bar i').style.width = w + '%'; };
+    try {
+      await loadReader(); let n = 0;
+      worker = await Tesseract.createWorker('eng', 1, { logger: m => m.status === 'recognizing text' ? say(files.length > 1 ? `Photo ${n + 1} of ${files.length}` : 'Reading the items…', 10 + 90 * (n + m.progress) / files.length) : say('Getting ready. The first time takes a little longer.', 6) });
+      if (stop) return worker.terminate();
+      await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+      const lines = [];
+      for (const file of files) { const { data } = await worker.recognize(await shrink(file)); if (stop) return; lines.push(...data.text.split('\n').filter(x => x.trim())); n++; }
+      const items = readReceipt(lines); dlg.close();
+      if (!items.length) return toast("Couldn't read any items. Try a flatter, brighter photo.");
+      S.rc = { lines: items, site: S.rc ? S.rc.site : sites()[0], dest: null }; S.rc.dest = S.places.find(p => p.site === S.rc.site).id;
+      S.view = 'receipt'; S.mode = null; S.audit = null; keep(); render(); scrollTo(0, 0);
+    } catch (e) { if (stop) return; console.error(e); dlg.close(); toast("Couldn't read that photo. Check your connection and try again."); }
+  };
+  f.click();
+}
+function receiptScreen() {
+  const R = S.rc;
+  return `<div class="top"><div><h1>What goes where?</h1><span class="sub">Pick a place, then tap everything that goes in it. Leave the rest.</span></div><button class="btn plain sm" data-act="home">Close</button></div>
+  <div class="chips" role="group" aria-label="Which home">${sites().map(s => `<button class="chip" data-act="rcsite" data-v="${esc(s)}" aria-pressed="${s === R.site}">${esc(s)}</button>`).join('')}</div>
+  <div class="dest"><div class="chips" role="group" aria-label="Which place">${S.places.filter(p => p.site === R.site).map(p => `<button class="chip k-${p.kind}" data-act="rcdest" data-v="${esc(p.id)}" aria-pressed="${p.id === R.dest}">${KINDS[p.kind]} ${esc(p.name)}</button>`).join('')}</div></div>
+  <div class="card">${R.lines.map(l => `<div class="row line ${l.place ? 'on k-' + placeOf(l.place).kind : ''}"><button class="open" data-act="rctap" data-v="${esc(l.id)}" aria-pressed="${!!l.place}"><span class="em">${esc(l.emoji)}</span><span><span class="nm">${esc(l.name)}${l.qty > 1 || l.track === 'count' ? ` × ${num(l.qty)}` : ''}</span><span class="mt">${l.place ? '✓ ' + esc(placeName(l.place)) : esc(l.raw)}</span></span></button><button class="btn plain sm" data-act="rcedit" data-v="${esc(l.id)}" aria-label="Edit ${esc(l.name)}">Edit</button></div>`).join('')}</div>
+  <div class="acts"><button class="btn soft" data-act="rcadd">+ Add a line</button><button class="btn plain" data-act="rcdrop">Throw away</button></div>`;
+}
+function lineSheet(l) {
+  const isNew = !l; l = l || { id: 'n' + Date.now(), raw: '', name: '', emoji: '📦', category: 'Other', unit: '', track: 'count', qty: 1, place: null };
+  dlg.innerHTML = `<form class="sheet"><div class="top" style="margin:0"><h1 style="font-size:22px">${isNew ? 'Add a line' : 'Fix this line'}</h1><button type="button" class="btn plain sm" id="rx">Cancel</button></div>${l.raw ? `<p class="sub">Receipt says: ${esc(l.raw)}</p>` : ''}<label for="l-n">What is it?</label><input id="l-n" maxlength="80" list="l-all" value="${esc(l.name)}" autocomplete="off"><datalist id="l-all">${LIB.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist><label for="l-q">How many?</label><input id="l-q" type="number" inputmode="decimal" min="1" max="9999" step="any" value="${num(l.qty)}"><p class="err" id="le" role="alert"></p><button class="btn wide">Save</button></form>`;
+  dlg.onclick = e => { if (e.target === dlg || e.target.id === 'rx') dlg.close(); };
+  dlg.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const name = dlg.querySelector('#l-n').value.trim(), qty = num(dlg.querySelector('#l-q').value);
+    if (!name || !(qty > 0)) return dlg.querySelector('#le').textContent = 'It needs a name and how many.';
+    if (name !== l.name) { const { emoji, category, unit, track } = libOf(name) || guess(name); Object.assign(l, { emoji, category, unit, track }); }
+    Object.assign(l, { name, qty: Math.min(9999, qty) }); if (isNew) { l.place = S.rc.dest; S.rc.lines.push(l); }
+    keep(); dlg.close(); render();
+  };
+  dlg.showModal(); if (isNew) dlg.querySelector('#l-n').focus();
+}
+async function putAway() {
+  const R = S.rc; if (R.saving) return; R.saving = true; render();
+  const groups = {}; let n = 0, bad = false;
+  for (const l of R.lines) if (l.place) (groups[l.place + '|' + l.name.toLowerCase()] ??= []).push(l);
+  for (const g of Object.values(groups)) {
+    const { place, name, emoji, category, unit, track } = g[0], qty = num(g.reduce((s, l) => s + +l.qty, 0));
+    const x = S.items.find(i => i.place === place && i.name.toLowerCase() === name.toLowerCase());
+    const ok = !x ? await add({ place, name, emoji, category, unit, track, qty, level: track === 'level' ? 100 : null, low_at: defaultLow({ category, track }) })
+      : isOut(x) ? await patch(x, { qty, level: x.track === 'level' ? 100 : null, best_by: null }) : await adjust(x, qty, null, true);
+    if (!ok) { bad = true; break; }
+    n += g.length; R.lines = R.lines.filter(l => !g.includes(l)); keep();  // saved ones drop off, so trying again never doubles
+  }
+  R.saving = false;
+  if (bad) return render();
+  // What was never highlighted isn't food we store.
+  S.rc = null; keep(); S.view = 'places'; render(); scrollTo(0, 0); toast(`${n} item${n === 1 ? '' : 's'} put away`);
 }
 
 /* ---------- item sheet ---------- */
 const dlg = $('#dlg');
 const LEVELS = [[100, 'Full'], [75, 'About ¾'], [50, 'About half'], [25, 'About ¼'], [10, 'Almost empty']];
 const defaultLow = d => d.category === 'Leftovers & meals' ? null : d.track === 'level' ? 0.25 : 0;
-function sheet(src, item) {
-  const d = { place: S.audit ? S.audit.place : S.view === 'buy' ? 'fridge' : S.view, name: '', category: 'Other', emoji: '📦', track: 'count', unit: '', qty: 1, level: 100, best_by: null, note: '', ...src };
+function sheet(src, item, fam) {
+  const d = { place: S.audit ? S.audit.place : S.places.some(p => p.id === S.view) ? S.view : S.places[0].id, name: '', category: 'Other', emoji: '📦', track: 'count', unit: '', qty: 1, level: 100, best_by: null, note: '', ...src };
   if (!('low_at' in d)) d.low_at = defaultLow(d);
   if (d.level == null) d.level = 100;
   if (item && isOut(item)) d.qty = 1;
-  let lowTouched = !!item, busy = false;
-  const known = !!d.name && (item || src.lib);
+  let lowTouched = !!item, busy = false, again = false, picked = !fam;
+  const known = !!fam || !!d.name && (item || src.lib), putting = !item && !S.audit;
+  const twin = () => S.items.find(i => i !== item && i.place === d.place && i.name.toLowerCase() === d.name.toLowerCase());
   const lowOpts = () => (d.track === 'level' ? [[0, 'It is finished'], [0.1, 'Almost empty'], [0.25, 'About ¼ is left'], [0.5, 'About half is left'], [1, 'Down to one full']] : [[0, 'It is finished'], [1, '1 left'], [2, '2 left'], [3, '3 left'], [6, '6 left'], [12, '12 left']]);
   const lowHtml = () => { const o = lowOpts(); if (d.low_at != null && !o.some(([v]) => v == d.low_at)) o.push([+d.low_at, num(d.low_at) + ' left']); return o.map(([v, t]) => `<option value="${v}" ${d.low_at != null && +d.low_at === v ? 'selected' : ''}>${t}</option>`).join('') + `<option value="" ${d.low_at == null ? 'selected' : ''}>Never</option>`; };
   dlg.innerHTML = `<form class="sheet" novalidate>
-    <div class="top" style="margin:0"><h1 style="font-size:22px;overflow-wrap:anywhere">${known ? `${esc(d.emoji)} ${esc(d.name)}` : 'Add an item'}</h1><button type="button" class="btn plain sm" data-x="close">Cancel</button></div>
+    <div class="top" style="margin:0"><h1 style="font-size:22px;overflow-wrap:anywhere">${fam ? `${fam.emoji} ${esc(fam.name)}` : known ? `${esc(d.emoji)} ${esc(d.name)}` : 'Add an item'}</h1><button type="button" class="btn plain sm" data-x="close">Cancel</button></div>
     ${known ? '' : `<label for="f-name">What is it?</label><input id="f-name" maxlength="80" value="${esc(d.name)}" autocomplete="off">`}
-    <div class="chips" style="margin-top:14px" role="group" aria-label="How to track it"><button type="button" class="chip" data-track="count">Count them</button><button type="button" class="chip" data-track="level">How much is left</button></div>
+    ${fam ? `<div class="lab">Which kind?</div><div class="chips" role="group" aria-label="Which kind">${fam.kinds.map((k, n) => `<button type="button" class="chip" data-kind="${n}">${k.emoji} ${esc(k.label)}</button>`).join('')}<button type="button" class="chip" data-kind="x">Another kind</button></div><div id="own" hidden><label for="f-own">What is it?</label><input id="f-own" maxlength="80" autocomplete="off"></div>` : ''}
+    <div id="rest">
+    <p class="sub" id="have" style="margin:14px 0 0" hidden></p>
+    <div class="lab">How do you want to track it?</div><div class="chips" role="group" aria-label="How to track it"><button type="button" class="chip" data-track="count">Count them</button><button type="button" class="chip" data-track="level">How much is left</button></div>
     <div id="amt"></div>
     <details ${known ? '' : 'open'}><summary>More details</summary>
       ${known ? `<label for="f-name">Name</label><input id="f-name" maxlength="80" value="${esc(d.name)}" autocomplete="off">` : ''}
-      <div class="two"><div><label for="f-place">Where</label><select id="f-place">${Object.entries(PLACES).map(([k, v]) => `<option value="${k}" ${d.place === k ? 'selected' : ''}>${v.title}</option>`).join('')}</select></div>
+      <div class="two"><div><label for="f-place">Where</label><select id="f-place">${S.places.map(p => `<option value="${esc(p.id)}" ${d.place === p.id ? 'selected' : ''}>${esc(placeName(p.id))}</option>`).join('')}</select></div>
       <div><label for="f-cat">Group</label><select id="f-cat">${CATS.map(c => `<option ${c === d.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
       <div><label for="f-unit">Counted in</label><input id="f-unit" maxlength="20" placeholder="pack, carton…" value="${esc(d.unit)}" autocapitalize="none"></div>
       <div><label for="f-emoji">Picture (emoji)</label><input id="f-emoji" maxlength="8" value="${esc(d.emoji)}"></div></div>
@@ -316,13 +542,32 @@ function sheet(src, item) {
       ${item ? '<button type="button" data-x="del" class="err" style="padding:16px 0 4px">Delete this item</button>' : ''}
     </details>
     <p class="err" id="f-err" role="alert" hidden></p>
-    <div class="acts">${item && !isOut(item) ? `<button type="button" class="btn plain" data-x="fin">${d.track === 'level' && d.qty > 1 ? 'Finished this one' : 'All gone'}</button>` : ''}<button class="btn" id="f-save">${item ? 'Save' : 'Add'}</button></div></form>`;
+    <div class="acts">${item && !isOut(item) ? `<button type="button" class="btn plain" data-x="fin">${d.track === 'level' && d.qty > 1 ? 'Finished this one' : 'All gone'}</button>` : ''}${fam && fam.kinds.length > 1 ? '<button class="btn soft" data-again="1">Add + pick another</button>' : ''}<button class="btn" id="f-save">${item ? 'Save' : 'Add'}</button></div></div></form>`;
   const q = s => dlg.querySelector(s);
   function step(label, val, min) { return `<div class="between"><b>${label}</b><span class="step"><button type="button" data-n="-1" aria-label="Fewer" ${val <= min ? 'disabled style="opacity:.35"' : ''}>−</button><output>${num(val)}</output><button type="button" data-n="1" aria-label="More">+</button></span></div>`; }
+  function pick(k) {
+    picked = true; q('#own').hidden = k !== 'x';
+    dlg.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === String(k)));
+    const l = k === 'x' ? { name: '', emoji: fam.emoji, category: fam.category, unit: '', track: fam.kinds[0].track } : fam.kinds[k];
+    const x = k !== 'x' && S.audit && S.items.find(i => i.place === d.place && i.name.toLowerCase() === l.name.toLowerCase());
+    if (x && !isOut(x)) return sheet(x, x);  // already here: change that one
+    Object.assign(d, { name: l.name, emoji: l.emoji, category: l.category, unit: l.unit, track: l.track, qty: l.sizes && l.sizes.length ? l.sizes[0][1] : 1, level: 100 });
+    d.low_at = defaultLow(d); lowTouched = false;
+    q('#f-name').value = d.name; q('#f-emoji').value = d.emoji; q('#f-unit').value = d.unit; q('#f-cat').value = d.category;
+    q('#rest').hidden = false; drawAmt(); (k === 'x' ? q('#f-own') : q('#f-save')).focus({ preventScroll: k !== 'x' });
+    q('#f-save').scrollIntoView({ block: 'nearest' });
+  }
+  if (fam) q('#f-own').oninput = e => { q('#f-name').value = d.name = e.target.value; };
+  function drawHave() {
+    const x = putting && d.name && twin(), h = q('#have'); h.hidden = !(x && !isOut(x));
+    if (!h.hidden) h.innerHTML = `Already in there: <b>${esc(amountText(x).toLowerCase())}</b>. This adds to it.`;
+  }
   function drawAmt() {
+    drawHave();
     dlg.querySelectorAll('[data-track]').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === d.track));
     q('#f-low').innerHTML = lowHtml();
-    if (d.track === 'count') { q('#amt').innerHTML = step('How many?', d.qty, 1).replace(/<output>.*<\/output>/, `<input id="f-qty" type="number" inputmode="decimal" min="1" max="9999" step="any" aria-label="How many" value="${num(d.qty)}">`);
+    if (d.track === 'count') { const sizes = (libOf(d.name) || {}).sizes || [];
+      q('#amt').innerHTML = (sizes.length ? `<div class="lab">Size</div><div class="chips">${sizes.map(([t, n]) => `<button type="button" class="chip" data-size="${n}" aria-pressed="${+d.qty === n}">${esc(t)}</button>`).join('')}</div>` : '') + step(sizes.length ? 'How many are left?' : 'How many?', d.qty, 1).replace(/<output>.*<\/output>/, `<input id="f-qty" type="number" inputmode="decimal" min="1" max="9999" step="any" aria-label="How many" value="${num(d.qty)}">`);
       q('#f-qty').onfocus = e => e.target.select(); q('#f-qty').oninput = e => { d.qty = Math.min(9999, num(e.target.value || 0)); }; return; }
     q('#amt').innerHTML = `<div class="says"></div><div class="pour"><div class="jug big-jug" role="slider" tabindex="0" aria-label="How much is left" aria-valuemin="5" aria-valuemax="100"><i></i></div><div class="chips">${LEVELS.map(([v, t]) => `<button type="button" class="chip" data-lv="${v}">${t}</button>`).join('')}</div></div><p class="sub" style="margin:8px 0 0">Drag the level, or tap the closest one.</p>${step('Unopened spares', d.qty - 1, 0)}`;
     const jug = q('.big-jug');
@@ -342,9 +587,13 @@ function sheet(src, item) {
   q('#f-low').onchange = e => { d.low_at = e.target.value === '' ? null : +e.target.value; lowTouched = true; };
   q('#f-cat').onchange = e => { d.category = e.target.value; if (!lowTouched) { d.low_at = defaultLow(d); q('#f-low').innerHTML = lowHtml(); } };
   const fail = m => { q('#f-err').textContent = m; q('#f-err').hidden = false; };
+  q('#f-place').onchange = e => { d.place = e.target.value; drawHave(); };
   dlg.onclick = async e => {
     if (e.target === dlg) return dlg.close();
     const b = e.target.closest('button'); if (!b || busy) return;
+    if (b.type === 'submit') again = !!b.dataset.again;
+    if (b.dataset.kind) return pick(b.dataset.kind === 'x' ? 'x' : +b.dataset.kind);
+    if (b.dataset.size) { d.qty = +b.dataset.size; drawAmt(); q(`[data-size="${b.dataset.size}"]`).focus(); }
     if (b.dataset.track && b.dataset.track !== d.track) { d.track = b.dataset.track; d.low_at = d.low_at == null ? null : defaultLow({ ...d, category: '' }); d.qty = Math.max(1, Math.round(d.qty)); drawAmt(); }
     if (b.dataset.lv) setLv(+b.dataset.lv);
     if (b.dataset.n) { d.qty = Math.max(1, num(+d.qty + +b.dataset.n)); drawAmt(); q(`[data-n="${b.dataset.n}"]:not(:disabled)`)?.focus(); }
@@ -358,20 +607,62 @@ function sheet(src, item) {
     }
   };
   q('form').onsubmit = async e => {
-    e.preventDefault(); if (busy) return;
+    e.preventDefault(); if (busy || !picked) return;
     const name = q('#f-name').value.trim();
-    if (!name) { q('#f-name').focus(); return fail('Give it a name first.'); }
+    if (!name) { (fam ? q('#f-own') : q('#f-name')).focus(); return fail('Give it a name first.'); }
     const place = q('#f-place').value;
-    if (S.items.some(i => i !== item && i.place === place && i.name.toLowerCase() === name.toLowerCase())) return fail(`${name} is already in the ${place}. Open it there to change it, or use a different name.`);
+    d.name = name; d.place = place; const x = twin();
+    if (x && !putting && !(S.audit && !item && isOut(x))) return fail(`${name} is already in ${placeName(place)}. Change it there, or use a different name.`);
     if (!(d.qty > 0)) return fail('How many are there? If none are left, tap All gone.');
     const row = { name, place, category: q('#f-cat').value, emoji: q('#f-emoji').value.trim() || '📦', unit: q('#f-unit').value.trim(), track: d.track, qty: d.qty, level: d.track === 'level' ? d.level : null, low_at: d.low_at, best_by: q('#f-best').value || null, note: q('#f-note').value.trim(), ...mark(place) };
     busy = true; q('#f-save').disabled = true;
-    const ok = item ? await patch(item, row) : await add(row);
-    busy = false; q('#f-save') && (q('#f-save').disabled = false);
-    if (ok) { S.find = ''; dlg.close(); render(); toast(`${name}: ${amountText(row).toLowerCase()}`); } else fail("That didn't save. Check your connection and try again.");
+    let ok;
+    if (item) ok = await patch(item, row);
+    else if (!x) ok = await add(row);
+    else if (isOut(x) || x.track !== row.track) ok = await patch(x, { ...row, low_at: x.low_at, note: row.note || x.note, qty: isOut(x) ? row.qty : num(+x.qty + +row.qty) });
+    else {
+      ok = await adjust(x, +row.qty, null, true);
+      if (ok && row.best_by && (!x.best_by || row.best_by < x.best_by)) await patch(x, { best_by: row.best_by });
+    }
+    busy = false; q('#f-save').disabled = false;
+    if (ok) { S.find = ''; dlg.close(); render(); toast(`${name}: ${amountText(x || row).toLowerCase()}`); if (again) sheet({}, null, fam); } else fail("That didn't save. Check your connection and try again.");
   };
-  drawAmt(); dlg.showModal(); dlg.scrollTop = 0;
-  if (!known && !d.name) q('#f-name').focus(); else q('#f-save').focus({ preventScroll: true });
+  drawAmt(); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
+  if (fam) { q('#rest').hidden = true; if (fam.kinds.length === 1) pick(0); else q('[data-kind]').focus(); }
+  else if (!known && !d.name) q('#f-name').focus(); else q('#f-save').focus({ preventScroll: true });
+}
+
+// "Take out" when it's more than one, or something you pour.
+function takeSheet(i) {
+  const count = i.track === 'count', spare = !count && +i.qty > 1;
+  const opts = count ? [1, 2, 3, 4, 6, 12].filter(n => n < +i.qty).map(n => [n, 'Take ' + n]) : LEVELS.filter(([v]) => v < (i.level ?? 100));
+  dlg.innerHTML = `<div class="sheet"><div class="top" style="margin:0"><h1 style="font-size:22px">${esc(i.emoji)} ${esc(i.name)}</h1><button class="btn plain sm" data-k="x">Cancel</button></div><p class="sub">${esc(amountText(i))} now. ${count ? 'How many did you take?' : 'How much is left after you used it?'}</p>
+    <div class="chips">${opts.map(([v, t]) => `<button class="chip" data-k="n" data-v="${v}">${t}</button>`).join('')}</div>
+    ${spare ? `<button class="btn soft wide" style="margin-top:16px" data-k="one">Took a whole unopened one</button>` : ''}
+    <button class="btn wide" style="margin-top:12px" data-k="all">${count ? `Take all ${num(i.qty)}` : spare ? 'Finished the open one' : 'Finished it'}</button></div>`;
+  dlg.onclick = e => {
+    if (e.target === dlg) return dlg.close();
+    const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; dlg.close();
+    if (k === 'n') count ? adjust(i, -b.dataset.v) : patch(i, { level: +b.dataset.v }, `${i.name}: ${levelWord(+b.dataset.v).toLowerCase()}`);
+    if (k === 'one') adjust(i, -1);
+    if (k === 'all') finished(i);
+  };
+  dlg.showModal();
+}
+function renameSheet() {
+  dlg.innerHTML = `<form class="sheet"><div class="top" style="margin:0"><h1 style="font-size:22px">Rename places</h1><button type="button" class="btn plain sm" id="rx">Cancel</button></div>${sites().map(s => `<label>Location<input data-site="${esc(s)}" maxlength="40" value="${esc(s)}" required></label><div class="two">${S.places.filter(p => p.site === s).map(p => `<label style="margin-top:0">${KINDS[p.kind]} ${p.kind[0].toUpperCase() + p.kind.slice(1)}<input data-pid="${esc(p.id)}" maxlength="40" value="${esc(p.name)}" required></label>`).join('')}</div>`).join('')}<p class="err" role="alert" id="re"></p><button class="btn wide">Save names</button></form>`;
+  dlg.onclick = e => { if (e.target === dlg || e.target.id === 'rx') dlg.close(); };
+  dlg.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const b = dlg.querySelector('form>.btn'); b.disabled = true;
+    const site = {}; dlg.querySelectorAll('[data-site]').forEach(x => site[x.dataset.site] = x.value.trim());
+    const jobs = S.places.map(p => ({ p, name: dlg.querySelector(`[data-pid="${p.id}"]`).value.trim(), site: site[p.site] })).filter(j => j.name !== j.p.name || j.site !== j.p.site);
+    if (jobs.some(j => !j.name || !j.site)) { b.disabled = false; return dlg.querySelector('#re').textContent = 'Every place needs a name.'; }
+    const rs = await Promise.all(jobs.map(j => sb.from('home_places').update({ name: j.name, site: j.site }).eq('id', j.p.id)));
+    b.disabled = false; await load().catch(() => {});
+    if (rs.some(x => x.error)) return dlg.querySelector('#re').textContent = "Some names didn't save. Please try again.";
+    dlg.close(); render(); toast('Names saved');
+  };
+  dlg.showModal();
 }
 
 function finishAudit() {
@@ -380,33 +671,54 @@ function finishAudit() {
     try {
       if (gone) { const { error } = await sb.from('home_items').update({ qty: 0, level: null, last_audit_id: a.id }).in('id', left.map(i => i.id)); if (error) throw error; }
       const { error } = await sb.from('home_audits').update({ finished_at: new Date().toISOString() }).eq('id', a.id); if (error) throw error;
-      S.audit = null; S.find = ''; dlg.close(); await load(); render(); scrollTo(0, 0); toast(`${PLACES[a.place].title} audit done`);
+      S.audit = null; S.find = ''; dlg.close(); await load(); render(); scrollTo(0, 0); toast(`${placeOf(a.place).name} audit done`);
     } catch (e) { failed(e); }
   };
   if (!left.length) return close(false);
-  dlg.innerHTML = `<div class="sheet"><h1 style="font-size:22px">${left.length} not checked yet</h1><p class="sub">${left.map(i => esc(i.name)).join(', ')}</p><p>If you didn't see them in the ${a.place}, mark them as gone.</p><button class="btn wide" data-f="gone">Mark them gone and finish</button><button class="btn plain wide" style="margin-top:10px" data-f="keep">Keep them and finish</button><button class="btn wide" style="margin-top:4px;background:none;color:var(--pri-d)" data-f="back">Go back and check</button></div>`;
+  dlg.innerHTML = `<div class="sheet"><h1 style="font-size:22px">${left.length} not checked yet</h1><p class="sub">${left.map(i => esc(i.name)).join(', ')}</p><p>If you didn't see them in ${esc(placeName(a.place))}, mark them as gone.</p><button class="btn wide" data-f="gone">Mark them gone and finish</button><button class="btn plain wide" style="margin-top:10px" data-f="keep">Keep them and finish</button><button class="btn wide" style="margin-top:4px;background:none;color:var(--pri-d)" data-f="back">Go back and check</button></div>`;
   dlg.onclick = e => { if (e.target === dlg) return dlg.close(); const f = e.target.dataset.f; if (!f) return; if (f === 'back') return dlg.close(); dlg.querySelectorAll('button').forEach(b => b.disabled = true); close(f === 'gone').finally(() => dlg.querySelectorAll('button').forEach(b => b.disabled = false)); };
   dlg.showModal();
 }
 
 /* ---------- taps ---------- */
+const to = (view, mode = null) => { Object.assign(S, { view, mode, find: '' }); render(); scrollTo(0, 0); refresh(); };
 let starting = false;
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const i = S.items.find(x => x.id === b.dataset.id), act = b.dataset.act;
-  if (act === 'tab') { S.view = b.dataset.v; render(); scrollTo(0, 0); refresh(); }
-  if (act === 'new') sheet({});
+  
+  if (act === 'tab' || act === 'go') to(b.dataset.v);
+  if (act === 'home') to('places');
+  if (act === 'take' || act === 'put') to(S.view, act);
+  if (act === 'done') to(S.view);
+  if (act === 'take1' && i) adjust(i, -1);
+  if (act === 'takemore' && i) takeSheet(i);
+  if (act === 'rename') renameSheet();
+  if (act === 'scan') scanReceipt();
+  if (S.rc && !S.rc.saving) {
+    const l = S.rc.lines.find(x => x.id === b.dataset.v);
+    if (act === 'rcopen') to('receipt');
+    if (act === 'rcsite') { S.rc.site = b.dataset.v; S.rc.dest = S.places.find(p => p.site === S.rc.site).id; keep(); render(); }
+    if (act === 'rcdest') { S.rc.dest = b.dataset.v; keep(); render(); }
+    if (act === 'rctap' && l) { l.place = l.place === S.rc.dest ? null : S.rc.dest; keep(); render(); }
+    if (act === 'rcedit' && l) lineSheet(l);
+    if (act === 'rcadd') lineSheet();
+    if (act === 'rcsave') putAway();
+    if (act === 'rcdrop') { const old = S.rc; S.rc = null; keep(); to('places'); toast('Receipt thrown away', () => { S.rc = old; keep(); to('receipt'); }); }
+  }
+  if (act === 'fam') sheet({}, null, FAMS.find(f => f.name === b.dataset.name));
+  if (act === 'other') sheet({});
   if (act === 'edit' && i) sheet(i, i);
-  if (act === 'more') patch(i, { qty: num(+i.qty + 1), ...mark(i.place) });
-  if (act === 'less' && +i.qty > 0) +i.qty <= 1 ? finished(i) : patch(i, { qty: num(+i.qty - 1), ...mark(i.place) });
+  if (act === 'more') adjust(i, 1, null, true);
+  if (act === 'less' && +i.qty > 0) +i.qty <= 1 ? finished(i) : adjust(i, -1, null, true);
   if (act === 'same') patch(i, mark(i.place));
-  if (act === 'gone') patch(i, { qty: 0, level: null, ...mark(i.place) }, `${i.name}: none left`);
+  if (act === 'gone') gone(i);
   if (act === 'bought') {
     if (i.track === 'level') patch(i, isOut(i) ? { qty: 1, level: 100, best_by: null } : { qty: num(+i.qty + 1) }, `${i.name} restocked`);
     else sheet({ ...i, best_by: isOut(i) ? null : i.best_by }, i);
   }
   if (act === 'share') {
-    const text = 'To buy:\n' + S.items.filter(isLow).sort(byName).map(x => `• ${x.name}${isOut(x) ? '' : ` (${amountText(x).toLowerCase()})`}`).join('\n');
+    const list = buyList(), text = sites().filter(s => list.some(x => x.site === s)).map(s => `To buy for ${s}:\n` + list.filter(x => x.site === s).map(({ i: x }) => `• ${x.name}${isOut(x) ? '' : ` (${amountText(x).toLowerCase()})`}`).join('\n')).join('\n\n');
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('List copied'); } } catch (err) { if (err.name !== 'AbortError') toast("Couldn't share the list"); }
   }
   if (act === 'audit' && !starting) {
@@ -423,17 +735,19 @@ document.addEventListener('click', async e => {
   }
   if (act === 'pause') { S.audit = null; S.find = ''; render(); scrollTo(0, 0); }
   if (act === 'finish') finishAudit();
-  if (act === 'lib') { const l = LIB[S.audit.place].find(x => x.name === b.dataset.name), x = S.items.find(y => y.place === S.audit.place && y.name.toLowerCase() === l.name.toLowerCase()); x ? sheet(x, x) : sheet({ ...l, lib: true }); }
-  if (act === 'custom') custom();
+  if (act === 'lib') addNamed(b.dataset.name);
+  if (act === 'custom') addNamed(S.find);
   if (act === 'out') { await sb.auth.signOut({ scope: 'local' }); }
 });
-function custom() {
-  const name = S.find.trim(), p = S.audit.place, same = n => n.toLowerCase() === name.toLowerCase();
-  const x = S.items.find(i => i.place === p && same(i.name)), l = LIB[p].find(y => same(y.name));
-  if (x) sheet(x, x); else if (l) sheet({ ...l, lib: true }); else sheet({ name: name[0].toUpperCase() + name.slice(1) });
+function addNamed(text) {
+  const name = text.trim(), p = S.audit ? S.audit.place : S.view, l = libOf(name);
+  const x = S.audit && S.items.find(i => i.place === p && i.name.toLowerCase() === name.toLowerCase());
+  if (x) sheet(x, x);
+  else if (l) sheet({ ...l, lib: true, qty: l.sizes.length ? l.sizes[0][1] : 1 });
+  else sheet({ name: name[0].toUpperCase() + name.slice(1) });
 }
 document.addEventListener('input', e => { if (e.target.id === 'find') { S.find = e.target.value; render(); } });
-document.addEventListener('keydown', e => { if (e.target.id === 'find' && e.key === 'Enter' && S.find.trim()) { e.preventDefault(); custom(); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'find' && e.key === 'Enter' && S.find.trim()) { e.preventDefault(); if (S.audit || S.mode === 'put') addNamed(S.find); else e.target.blur(); } });
 
 /* ---------- start ---------- */
 async function refresh() {
@@ -493,13 +807,18 @@ async function enter(user) {
     const { data, error } = await sb.from('home_members').select('user_id');
     if (error) throw error;
     if (!data.length) return again(`${esc(user.email)} isn't set up for the home app.`, '<p style="margin:14px 0 0"><button class="btn soft" data-act="out">Use another login</button></p>');
-    await load(); S.user = user; render();
+    await load(); S.user = user;
+    // A label stuck on one fridge opens that fridge; the main code opens the list of places.
+    if (scanned && S.places.some(p => p.id === scanned)) S.view = scanned;
+    scanned = null;
+    try { const x = JSON.parse(localStorage.getItem('home-receipt')); if (x && x.lines && sites().includes(x.site)) S.rc = x; } catch {}
+    render();
   } catch (e) { console.error(e); again("Couldn't load your kitchen. Check your connection."); }
 }
-let who;
+let who, scanned = new URLSearchParams(location.search).get('p');
 sb.auth.onAuthStateChange((_e, s) => {
   const id = s ? s.user.id : null; if (id === who) return; who = id;
-  setTimeout(() => { if (s) recovering ? newPassword(s.user) : enter(s.user); else { Object.assign(S, { user: null, items: [], audits: [], audit: null }); if (dlg.open) dlg.close(); signIn(); } });
+  setTimeout(() => { if (s) recovering ? newPassword(s.user) : enter(s.user); else { Object.assign(S, { user: null, places: [], items: [], audits: [], audit: null, view: 'places', mode: null, find: '' }); if (dlg.open) dlg.close(); signIn(); } });
 });
 </script>
 </body>

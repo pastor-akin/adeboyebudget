@@ -80,3 +80,54 @@ create policy "home: household items" on public.home_items
 -- Then add each household login once (emails kept out of this file on purpose):
 --   insert into public.home_members (user_id)
 --   select id from auth.users where email in ('...') on conflict do nothing;
+
+-- ── Places: two homes, each with its own fridges, freezers and pantry ────────
+create table if not exists public.home_places (
+  id   text primary key check (id ~ '^[a-z0-9-]{1,40}$'),  -- printed in the QR labels, so never change it
+  site text not null check (length(trim(site)) between 1 and 40),
+  name text not null check (length(trim(name)) between 1 and 40),
+  kind text not null check (kind in ('fridge', 'freezer', 'pantry')),
+  sort int  not null default 0
+);
+insert into public.home_places (id, site, name, kind, sort) values
+  ('v-fridge-1',  'V', 'Fridge 1',  'fridge',  1),
+  ('v-fridge-2',  'V', 'Fridge 2',  'fridge',  2),
+  ('v-freezer-1', 'V', 'Freezer 1', 'freezer', 3),
+  ('v-freezer-2', 'V', 'Freezer 2', 'freezer', 4),
+  ('v-pantry',    'V', 'Pantry',    'pantry',  5),
+  ('ww-fridge',   'West Warren', 'Fridge',  'fridge',  6),
+  ('ww-freezer',  'West Warren', 'Freezer', 'freezer', 7),
+  ('ww-pantry',   'West Warren', 'Pantry',  'pantry',  8)
+on conflict (id) do nothing;
+
+alter table public.home_places enable row level security;
+revoke all on public.home_places from anon, authenticated;
+grant select, insert, update on public.home_places to authenticated;
+drop policy if exists "home: household places read" on public.home_places;
+create policy "home: household places read" on public.home_places
+  for select to authenticated using ((select home_private.is_member()));
+drop policy if exists "home: household places add" on public.home_places;
+create policy "home: household places add" on public.home_places
+  for insert to authenticated with check ((select home_private.is_member()));
+drop policy if exists "home: household places rename" on public.home_places;
+create policy "home: household places rename" on public.home_places
+  for update to authenticated using ((select home_private.is_member())) with check ((select home_private.is_member()));
+
+alter table public.home_items  drop constraint if exists home_items_place_check;
+alter table public.home_audits drop constraint if exists home_audits_place_check;
+alter table public.home_items  drop constraint if exists home_items_place_fkey;
+alter table public.home_audits drop constraint if exists home_audits_place_fkey;
+alter table public.home_items  add constraint home_items_place_fkey  foreign key (place) references public.home_places(id) on update cascade;
+alter table public.home_audits add constraint home_audits_place_fkey foreign key (place) references public.home_places(id) on update cascade;
+
+-- Add or take away by an amount, so two people using one fridge don't overwrite each other.
+create or replace function public.home_adjust(p_item uuid, p_by numeric, p_audit uuid default null)
+returns setof public.home_items language sql set search_path = '' as $$
+  update public.home_items
+     set qty = greatest(0, qty + p_by),
+         last_audit_id = coalesce(p_audit, last_audit_id)
+   where id = p_item
+  returning *;
+$$;
+revoke all on function public.home_adjust(uuid, numeric, uuid) from public, anon;
+grant execute on function public.home_adjust(uuid, numeric, uuid) to authenticated;
